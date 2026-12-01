@@ -58,9 +58,7 @@ interface State {
   st: Status | null;
   skew: number;
   busy: "clock-in" | "clock-out" | "break" | null;
-  step: number;
   err: string;
-  flash: { kind: string; at: number; verified: boolean; demo: boolean; ms: number } | null;
   syncedAt: number;
   offline: boolean;
   fatal: boolean;
@@ -72,10 +70,6 @@ const ICON = {
   stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
   pause:
     '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>',
-  check:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  people:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
 };
 
 export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps: Deps = {}): { destroy(): void } {
@@ -102,10 +96,6 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
     btnMain: q("btnMain") as HTMLButtonElement,
     btnBreak: q("btnBreak") as HTMLButtonElement,
     err: q("err"),
-    access: q("access"),
-    accName: q("accName"),
-    accChip: q("accChip"),
-    accMsg: q("accMsg"),
     recent: q("recent"),
     syncDot: q("syncDot"),
     syncTxt: q("syncTxt"),
@@ -127,7 +117,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
 
   const demo = opts.demo || !opts.backendUrl;
   const transport: Transport = demo ? createDemoBackend() : httpTransport(opts.backendUrl);
-  const S: State = { cfg: null, user: opts.userId || "", st: null, skew: 0, busy: null, step: 0, err: "", flash: null, syncedAt: 0, offline: false, fatal: false, refreshing: false };
+  const S: State = { cfg: null, user: opts.userId || "", st: null, skew: 0, busy: null, err: "", syncedAt: 0, offline: false, fatal: false, refreshing: false };
   let destroyed = false;
   const timers: number[] = [];
   const now = () => Date.now() + S.skew;
@@ -147,8 +137,17 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
   const setText = (node: HTMLElement, t: string) => {
     if (node.textContent !== t) node.textContent = t;
   };
-  const friendly = (e: unknown) =>
-    e instanceof TypeError ? "Can't reach the clock service. Check your connection and try again." : (e as Error).message || "Something went wrong.";
+  const friendly = (e: unknown) => {
+    if (e instanceof TypeError) return "Can't reach the clock service. Check your connection and try again.";
+    const m = (e as Error).message || "Something went wrong.";
+    // Plumbing detail (the identity provider, group changes, tokens) does not belong in front of the person clocking in.
+    // It stays in the console for whoever is debugging.
+    if (/staffbase|group|token|conditional|content type/i.test(m)) {
+      console.warn("[shift-clock]", m);
+      return "The time clock couldn't complete that. Please try again.";
+    }
+    return m;
+  };
 
   function shiftWindow() {
     const cfg = S.cfg as ClockConfig;
@@ -235,27 +234,19 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
     if (S.busy || S.refreshing) return;
     S.busy = kind;
     S.err = "";
-    S.flash = null;
-    S.step = 0;
     render();
-    const t = window.setTimeout(() => {
-      S.step = 1;
-      render();
-    }, 1300);
     let changed: Status | null = null;
     try {
       const out = await api<Status>("/api/" + kind, { method: "POST", body: JSON.stringify({ user: S.user, ...body }) });
       apply(out);
       if (kind !== "break") {
-        S.flash = { kind, at: out.at || Date.now(), verified: !!out.verified, demo: out.mode === "demo", ms: out.steps && out.steps[1] ? out.steps[1].ms : 0 };
-        say(kind === "clock-in" ? "Clocked in. You joined " + (S.cfg as ClockConfig).group.name + "." : "Clocked out. You left " + (S.cfg as ClockConfig).group.name + ".");
+        say(kind === "clock-in" ? "Clocked in." : "Clocked out.");
         changed = out;
       }
     } catch (e) {
       S.err = friendly(e);
       say("Error: " + S.err);
     } finally {
-      window.clearTimeout(t);
       S.busy = null;
       if (!destroyed) render();
     }
@@ -301,7 +292,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
     setText(el.meta, fDay.format(n) + " · " + cfg.shift.unit + " · " + cfg.shift.location);
     setText(
       el.pillTxt,
-      S.refreshing ? "Updating page…" : S.busy === "clock-in" ? "Clocking in…" : S.busy === "clock-out" ? "Clocking out…" : st.onClock ? (st.onBreak ? "On break" : "On shift") : "Off the clock",
+      S.refreshing ? "Syncing…" : S.busy === "clock-in" ? "Clocking in…" : S.busy === "clock-out" ? "Clocking out…" : st.onClock ? (st.onBreak ? "On break" : "On shift") : "Off the clock",
     );
 
     const big = el.faceValue;
@@ -314,7 +305,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
       } else {
         setText(el.faceLabel, "Time worked");
         setText(big, clock(m.worked));
-        setText(el.faceSub, "Clocked in " + fTime.format(st.shift.clockedInAt) + (st.shift.adopted ? " (picked up from the group)" : ""));
+        setText(el.faceSub, "Clocked in " + fTime.format(st.shift.clockedInAt));
       }
     } else if (lastToday) {
       big.classList.add("cw-small");
@@ -358,40 +349,6 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
     el.err.hidden = !S.err;
     setText(el.err, S.err);
 
-    // group access panel
-    const g = cfg.group.name;
-    const f = S.flash;
-    const how = f ? (f.demo ? " · simulated" : f.verified ? " · verified in " + (f.ms / 1000).toFixed(1) + "s" : " · still syncing") : "";
-    let tone = "";
-    let chip: string;
-    let msg: string;
-    setText(el.accName, g + " group");
-    if (S.refreshing) {
-      tone = "busy";
-      chip = "Updating…";
-      msg = "Refreshing your page so your content updates…";
-    } else if (S.busy === "clock-in") {
-      tone = "busy";
-      chip = "Joining…";
-      msg = S.step ? "Confirming your membership…" : "Adding you to " + g + "…";
-    } else if (S.busy === "clock-out") {
-      tone = "busy";
-      chip = "Leaving…";
-      msg = S.step ? "Confirming the change…" : "Removing you from " + g + "…";
-    } else if (st.onClock) {
-      tone = "ok";
-      chip = "Joined";
-      msg = f && f.kind === "clock-in" ? "Added at " + fTime.format(f.at) + how : st.pending ? "Syncing your membership…" : "You're in " + g + ". Clocking out removes you.";
-    } else {
-      chip = "Not joined";
-      msg = f && f.kind === "clock-out" ? "Removed at " + fTime.format(f.at) + how : "Clock in to join " + g + ".";
-    }
-    el.access.className = "cw-access " + tone;
-    setText(el.accChip, chip);
-    setText(el.accMsg, msg);
-    const ico = el.access.querySelector(".cw-access-ico");
-    if (ico) ico.innerHTML = tone === "ok" ? ICON.check : ICON.people;
-
     renderRecent();
     syncFooter();
   }
@@ -419,7 +376,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
       d.textContent = fDay.format(x.start);
       const s = document.createElement("div");
       s.className = "cw-span";
-      s.textContent = fTime.format(x.start) + " – " + fTime.format(x.end) + (x.external ? " · ended outside the widget" : "");
+      s.textContent = fTime.format(x.start) + " – " + fTime.format(x.end) + (x.external ? " · closed automatically" : "");
       left.append(d, s);
       const hrs = document.createElement("div");
       hrs.className = "cw-hrs";
@@ -445,13 +402,13 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
       txt = "Can't reach the clock service · retrying";
     } else if (st && st.warning) {
       cls = "sim";
-      txt = "Staffbase is not answering · showing last known state";
+      txt = "Time system not answering · showing last known state";
     } else if (st && st.mode === "demo") {
       cls = "sim";
       txt = "Demo mode · runs in this page, nothing is sent anywhere";
     } else if (st && st.mode === "sim") {
       cls = "sim";
-      txt = "Simulated · group changes stay in memory";
+      txt = "Simulated · no live connection";
     } else if (st) txt = "Live · synced " + fSecs.format(S.syncedAt);
     else {
       cls = "";

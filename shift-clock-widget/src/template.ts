@@ -119,23 +119,6 @@ export const CSS = `.cw-root {
 }
 .cw-error[hidden] { display: none; }
 
-/* group access */
-.cw-access {
-    margin-top: 16px; padding: 12px; border-radius: 12px; display: flex; gap: 11px; align-items: flex-start;
-    background: var(--bg-gray); border: 1px solid var(--border);
-}
-.cw-access-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--border); color: var(--text-light); }
-.cw-access-ico svg { width: 16px; height: 16px; }
-.cw-access.ok { background: color-mix(in srgb, var(--success) 8%, transparent); border-color: color-mix(in srgb, var(--success) 32%, transparent); }
-.cw-access.ok .cw-access-ico { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success-strong); }
-.cw-access-body { min-width: 0; flex: 1; }
-.cw-access-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cw-access-head strong { font-size: .88rem; }
-.cw-chip { font-size: .68rem; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--border); color: var(--text-light); white-space: nowrap; }
-.cw-access.ok .cw-chip { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success-strong); }
-.cw-access.busy .cw-chip { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-.cw-access p { margin-top: 3px; font-size: .8rem; color: var(--text-light); }
-
 /* recent */
 .cw-recent h2 { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-light); margin-bottom: 8px; }
 .cw-recent ul { list-style: none; }
@@ -195,16 +178,6 @@ export const HTML = `<section class="cw-card" aria-label="Shift clock">
             <button class="cw-btn cw-secondary" data-el="btnBreak" type="button" hidden></button>
         </div>
         <div class="cw-error" data-el="err" role="alert" hidden></div>
-
-        <aside class="cw-access" data-el="access" aria-label="Group access">
-            <span class="cw-access-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <div class="cw-access-body">
-                <div class="cw-access-head"><strong data-el="accName">Group</strong><span class="cw-chip" data-el="accChip">…</span></div>
-                <p data-el="accMsg">&nbsp;</p>
-            </div>
-        </aside>
     </section>
 
     <section class="cw-card cw-recent" aria-label="Shift clock">

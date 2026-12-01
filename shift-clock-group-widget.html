@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="widget-name" content="Shift Clock (Group-Linked)">
-<meta name="widget-description" content="Shift tracker where clocking in joins a Staffbase group and clocking out leaves it">
+<meta name="widget-name" content="Shift Clock">
+<meta name="widget-description" content="Shift tracker with clock in, clock out, breaks and recent shifts">
 <title>Shift Clock</title>
 <style>
 :root {
@@ -130,23 +130,6 @@ body {
 }
 .cw-error[hidden] { display: none; }
 
-/* group access */
-.cw-access {
-    margin-top: 16px; padding: 12px; border-radius: 12px; display: flex; gap: 11px; align-items: flex-start;
-    background: var(--bg-gray); border: 1px solid var(--border);
-}
-.cw-access-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--border); color: var(--text-light); }
-.cw-access-ico svg { width: 16px; height: 16px; }
-.cw-access.ok { background: color-mix(in srgb, var(--success) 8%, transparent); border-color: color-mix(in srgb, var(--success) 32%, transparent); }
-.cw-access.ok .cw-access-ico { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success-strong); }
-.cw-access-body { min-width: 0; flex: 1; }
-.cw-access-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cw-access-head strong { font-size: .88rem; }
-.cw-chip { font-size: .68rem; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--border); color: var(--text-light); white-space: nowrap; }
-.cw-access.ok .cw-chip { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success-strong); }
-.cw-access.busy .cw-chip { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-.cw-access p { margin-top: 3px; font-size: .8rem; color: var(--text-light); }
-
 /* recent */
 .cw-recent h2 { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-light); margin-bottom: 8px; }
 .cw-recent ul { list-style: none; }
@@ -210,16 +193,6 @@ body {
             <button class="cw-btn cw-secondary" id="btnBreak" type="button" hidden></button>
         </div>
         <div class="cw-error" id="err" role="alert" hidden></div>
-
-        <aside class="cw-access" id="access" aria-label="Group access">
-            <span class="cw-access-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <div class="cw-access-body">
-                <div class="cw-access-head"><strong id="accName">Group</strong><span class="cw-chip" id="accChip">…</span></div>
-                <p id="accMsg">&nbsp;</p>
-            </div>
-        </aside>
     </section>
 
     <section class="cw-card cw-recent" aria-labelledby="recentTtl">
@@ -252,19 +225,17 @@ const $ = id => document.getElementById(id);
 const el = { app: $('app'), pillTxt: $('pillTxt'), meta: $('meta'), faceLabel: $('faceLabel'), faceValue: $('faceValue'),
     faceSub: $('faceSub'), progress: $('progress'), bar: $('bar'), barFill: $('barFill'), pStart: $('pStart'), pEnd: $('pEnd'),
     stWorked: $('stWorked'), stBreak: $('stBreak'), stEnds: $('stEnds'), btnMain: $('btnMain'), btnBreak: $('btnBreak'),
-    err: $('err'), access: $('access'), accName: $('accName'), accChip: $('accChip'), accMsg: $('accMsg'),
+    err: $('err'),
     recent: $('recent'), syncDot: $('syncDot'), syncTxt: $('syncTxt'), live: $('live'), resetDemo: $('resetDemo') };
 
 const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
     stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
-    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>'
 };
 
 // ── State ────────────────────────────────────────────────────────────────
-const S = { cfg: null, user: qs.get('user'), st: null, skew: 0, busy: null, step: 0, err: '', flash: null, syncedAt: 0, offline: false };
+const S = { cfg: null, user: qs.get('user'), st: null, skew: 0, busy: null, err: '', syncedAt: 0, offline: false };
 const now = () => Date.now() + S.skew;
 
 // ── Formatting ───────────────────────────────────────────────────────────
@@ -290,7 +261,11 @@ function metrics() {
     return { worked: Math.max(0, now() - sh.clockedInAt - brk), brk, liveBreak };
 }
 function friendly(e) {
-    return e instanceof TypeError ? "Can't reach the clock service. Check your connection and try again." : (e.message || 'Something went wrong.');
+    if (e instanceof TypeError) return "Can't reach the clock service. Check your connection and try again.";
+    const m = e.message || 'Something went wrong.';
+    // Plumbing detail (identity provider, group changes, tokens) stays in the console, not in front of the viewer.
+    if (/staffbase|group|token|conditional|content type/i.test(m)) { console.warn('[shift-clock]', m); return "The time clock couldn't complete that. Please try again."; }
+    return m;
 }
 
 // ── Built-in demo backend ────────────────────────────────────────────────
@@ -381,20 +356,16 @@ async function refresh() {
 
 async function act(kind, body) {
     if (S.busy) return;
-    S.busy = kind; S.err = ''; S.flash = null; S.step = 0; render();
-    const t = setTimeout(() => { S.step = 1; render(); }, 1300);
+    S.busy = kind; S.err = ''; render();
     try {
         const out = await api('/api/' + kind, { method: 'POST', body: JSON.stringify(Object.assign({ user: S.user }, body)) });
         apply(out);
-        if (kind !== 'break') {
-            S.flash = { kind, at: out.at, verified: out.verified, demo: out.mode === 'demo', ms: out.steps && out.steps[1] ? out.steps[1].ms : 0 };
-            say(kind === 'clock-in' ? 'Clocked in. You joined ' + S.cfg.group.name + '.' : 'Clocked out. You left ' + S.cfg.group.name + '.');
-        }
+        if (kind !== 'break') say(kind === 'clock-in' ? 'Clocked in.' : 'Clocked out.');
     } catch (e) {
         S.err = friendly(e);
         say('Error: ' + S.err);
     } finally {
-        clearTimeout(t); S.busy = null; render();
+        S.busy = null; render();
     }
 }
 function say(msg) { el.live.textContent = ''; setTimeout(() => { el.live.textContent = msg; }, 50); }
@@ -435,7 +406,7 @@ function render() {
             setText(el.faceSub, 'Shift timer paused at ' + hm(m.worked));
         } else {
             setText(el.faceLabel, 'Time worked'); setText(big, clock(m.worked));
-            setText(el.faceSub, 'Clocked in ' + fTime.format(st.shift.clockedInAt) + (st.shift.adopted ? ' (picked up from the group)' : ''));
+            setText(el.faceSub, 'Clocked in ' + fTime.format(st.shift.clockedInAt));
         }
     } else if (lastToday) {
         big.classList.add('cw-small');
@@ -476,28 +447,6 @@ function render() {
     // error
     el.err.hidden = !S.err; setText(el.err, S.err);
 
-    // group access
-    const g = cfg.group.name, f = S.flash;
-    const how = f ? (f.demo ? ' · simulated' : f.verified ? ' · verified in ' + (f.ms / 1000).toFixed(1) + 's' : ' · still syncing') : '';
-    let tone = '', chip, msg;
-    setText(el.accName, g + ' group');
-    if (S.busy === 'clock-in') { tone = 'busy'; chip = 'Joining…'; msg = S.step ? 'Confirming your membership…' : 'Adding you to ' + g + '…'; }
-    else if (S.busy === 'clock-out') { tone = 'busy'; chip = 'Leaving…'; msg = S.step ? 'Confirming the change…' : 'Removing you from ' + g + '…'; }
-    else if (st.onClock) {
-        tone = 'ok'; chip = 'Joined';
-        msg = f && f.kind === 'clock-in'
-            ? 'Added at ' + fTime.format(f.at) + how
-            : (st.pending ? 'Syncing your membership…' : "You're in " + g + '. Clocking out removes you.');
-    } else {
-        chip = 'Not joined';
-        msg = f && f.kind === 'clock-out'
-            ? 'Removed at ' + fTime.format(f.at) + how
-            : 'Clock in to join ' + g + '.';
-    }
-    el.access.className = 'cw-access ' + tone;
-    setText(el.accChip, chip); setText(el.accMsg, msg);
-    el.access.querySelector('.cw-access-ico').innerHTML = tone === 'ok' ? ICON.check : ICON.people;
-
     renderRecent();
     syncFooter();
 }
@@ -513,7 +462,7 @@ function renderRecent() {
         const li = document.createElement('li');
         const left = document.createElement('div'), right = document.createElement('div');
         const d = document.createElement('div'); d.className = 'cw-day'; d.textContent = fDay.format(x.start);
-        const s = document.createElement('div'); s.className = 'cw-span'; s.textContent = fTime.format(x.start) + ' – ' + fTime.format(x.end) + (x.external ? ' · ended outside the widget' : '');
+        const s = document.createElement('div'); s.className = 'cw-span'; s.textContent = fTime.format(x.start) + ' – ' + fTime.format(x.end) + (x.external ? ' · closed automatically' : '');
         left.append(d, s);
         const hrs = document.createElement('div'); hrs.className = 'cw-hrs'; hrs.textContent = hm(x.workedMs);
         const b = document.createElement('div'); b.className = 'cw-brk'; b.textContent = 'break ' + mins(x.breakMs);
@@ -526,9 +475,9 @@ function syncFooter() {
     let cls = 'live', txt;
     if (S.fatal) { cls = 'off'; txt = 'Not available for this account'; }
     else if (S.offline) { cls = 'off'; txt = "Can't reach the clock service · retrying"; }
-    else if (S.st && S.st.warning) { cls = 'sim'; txt = 'Staffbase is not answering · showing last known state'; }
+    else if (S.st && S.st.warning) { cls = 'sim'; txt = 'Time system not answering · showing last known state'; }
     else if (S.st && S.st.mode === 'demo') { cls = 'sim'; txt = 'Demo mode · runs in this page, nothing is sent anywhere'; }
-    else if (S.st && S.st.mode === 'sim') { cls = 'sim'; txt = 'Simulated · group changes stay in memory'; }
+    else if (S.st && S.st.mode === 'sim') { cls = 'sim'; txt = 'Simulated · no live connection'; }
     else if (S.st) { txt = 'Live · synced ' + new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(S.syncedAt); }
     else { cls = ''; txt = 'Connecting…'; }
     el.syncDot.className = 'cw-dot ' + cls; setText(el.syncTxt, txt);

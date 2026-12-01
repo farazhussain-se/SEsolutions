@@ -54,7 +54,7 @@ const factory: BlockFactory = (BaseBlockClass, widgetApi) => {
     public renderBlockInEditor(container: HTMLElement): void {
       container.innerHTML =
         '<div style="font:14px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding:16px;border:1px dashed #9ca3af;border-radius:12px;color:#374151">' +
-        "<strong>Shift clock</strong><br>Clock in joins a group, clock out leaves it, then the page refreshes. Shown live to readers." +
+        "<strong>Shift clock</strong><br>Live clock in and clock out. Shown to readers on the page." +
         "</div>";
     }
 
@@ -80,7 +80,7 @@ const blockDefinition: BlockDefinition = {
   blockLevel: "block",
   configurationSchema,
   uiSchema,
-  label: "Shift Clock (group-linked)",
+  label: "Shift Clock",
 };
 
 const externalBlockDefinition: ExternalBlockDefinition = {
