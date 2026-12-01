@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staffbase page harness</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #eef1f6; color: #1f2937; }
+  .shell { display: flex; min-height: 100vh; }
+  nav { width: 180px; background: #0C2E6E; color: #fff; padding: 16px; font-size: 14px; }
+  nav b { display: block; margin-bottom: 12px; }
+  main { flex: 1; padding: 20px; max-width: 760px; }
+  .block { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .block h3 { margin: 0 0 4px; font-size: 14px; }
+  .gated-on { border-color: #10b981; background: #ecfdf5; }
+  .gated-off { border-color: #f59e0b; background: #fffbeb; }
+  .meta { font-size: 12px; color: #6b7280; }
+  #hostlog { font: 12px/1.5 ui-monospace, Menlo, monospace; background: #111827; color: #d1d5db; padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav><b>Page harness</b>Mimics a Staffbase page: a widget in the page itself, plus blocks whose audience is the On Clock group.</nav>
+  <main>
+    <div class="block"><h3>Always visible</h3><div class="meta">Company news (everyone)</div></div>
+    <div class="block gated-on" id="gatedOn" hidden><h3>On-shift resources</h3><div class="meta">Visible only while in the On Clock group: unit handoff, patient census, SharePoint library.</div></div>
+    <div class="block gated-off" id="gatedOff" hidden><h3>Off-shift notice</h3><div class="meta">Visible only while NOT in the On Clock group: public news and documents.</div></div>
+    <div id="slot"></div>
+    <div class="block"><h3>Host page</h3><div class="meta" id="hostmeta"></div></div>
+    <div id="hostlog"></div>
+  </main>
+</div>
+<script>
+// ?backend=<url>  ?user=<id>  ?refresh=page|app|none  ?delay=<ms>  ?shadow=1  ?demo=1  ?nowidgetapi=1
+const qs = new URLSearchParams(location.search);
+const BACKEND = qs.get('backend') || 'http://127.0.0.1:8793';
+const USER = qs.get('user') || 'u1';
+const log = (m) => { const l = document.getElementById('hostlog'); l.textContent += new Date().toISOString().slice(11, 23) + '  ' + m + '\n'; };
+
+// Page load counter: proves a real reload happened (sessionStorage survives reloads, not new tabs).
+const loads = (+sessionStorage.getItem('harness.loads') || 0) + 1;
+sessionStorage.setItem('harness.loads', String(loads));
+document.getElementById('hostmeta').textContent = 'Page loads in this tab: ' + loads;
+log('page load #' + loads);
+
+// What Staffbase would do at render time: show/hide blocks by the viewer's group membership.
+async function membership() {
+  const st = await fetch(BACKEND + '/api/status?user=' + encodeURIComponent(USER)).then(r => r.json());
+  if (!st.ok) return { onClock: false, groupId: '' };       // e.g. a user the backend does not allow
+  return { onClock: st.onClock, groupId: st.group.id };
+}
+
+// ── Emulate the Staffbase runtime contract (same shape as the SDK dev bootstrap)
+class FakeBase extends HTMLElement {
+  renderBlock() {} renderBlockInEditor() {} unmountBlock() {}
+  connectedCallback() { this.renderBlock(this); }
+  disconnectedCallback() { this.unmountBlock(this); }
+  attributeChangedCallback() { if (this.isConnected) this.renderBlock(this); }
+  parseAttributes() {
+    const o = {};
+    for (const a of this.attributes) o[a.name] = a.value === 'true' ? true : a.value === 'false' ? false : a.value;
+    return o;
+  }
+  parseConfig(a) { return a; }
+  get contentLanguage() { return 'en_US'; }
+}
+// ?lag=<ms>: Staffbase's own user view trails the backend by this long (so the widget has to wait for it)
+const LAG = +(qs.get('lag') || 0);
+let shown = null, diffSince = 0, sdkCalls = 0;
+window.__sdkCalls = () => sdkCalls;
+const widgetApi = qs.get('nowidgetapi') ? undefined : {
+  async getUserInformation() {
+    sdkCalls++;
+    sessionStorage.setItem('harness.sdkCalls', String((+sessionStorage.getItem('harness.sdkCalls') || 0) + 1));
+    let m;
+    try { m = await membership(); } catch (_e) { return { id: USER, firstName: 'Test', lastName: 'User', groupIDs: [] }; }  // the real SDK does not depend on our backend
+    if (shown === null) shown = m.onClock;
+    if (m.onClock !== shown) {
+      if (!diffSince) diffSince = Date.now();
+      if (Date.now() - diffSince >= LAG) { shown = m.onClock; diffSince = 0; }
+    } else diffSince = 0;
+    return { id: USER, firstName: 'Test', lastName: 'User', groupIDs: shown ? [m.groupId] : [] };
+  },
+};
+window.defineBlock = (ext) => {
+  const d = ext.blockDefinition;
+  log('defineBlock("' + d.name + '") attributes=' + JSON.stringify(d.attributes));
+  customElements.define(d.name, d.factory(FakeBase, widgetApi));
+};
+
+(async () => {
+  try {
+    const m = await membership();
+    document.getElementById('gatedOn').hidden = !m.onClock;
+    document.getElementById('gatedOff').hidden = m.onClock;
+    log('audience check: onClock=' + m.onClock + ' -> showing ' + (m.onClock ? 'On-shift resources' : 'Off-shift notice'));
+  } catch (e) { log('audience check failed: ' + e.message); }
+
+  const s = document.createElement('script');
+  s.src = '../dist/farazhussain.shift-clock-widget.js';
+  s.onload = () => {
+    const el = document.createElement('shift-clock-widget');
+    el.setAttribute('backendurl', qs.get('demo') ? '' : BACKEND);
+    el.setAttribute('refresh', qs.get('refresh') || 'page');
+    el.setAttribute('refreshdelay', qs.get('delay') || '300');
+    if (qs.get('demo')) el.setAttribute('demomode', 'true');
+    const slot = document.getElementById('slot');
+    if (qs.get('shadow')) {                      // the new UX renders widgets inside a shadow root
+      const host = document.createElement('div'); slot.appendChild(host);
+      host.attachShadow({ mode: 'open' }).appendChild(el);
+      log('widget mounted inside a SHADOW ROOT');
+    } else { slot.appendChild(el); log('widget mounted in the light DOM'); }
+  };
+  s.onerror = () => log('could not load the bundle');
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
