@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="widget-name" content="Shift Clock (Group-Linked)">
+<meta name="widget-description" content="Shift tracker where clocking in joins a Staffbase group and clocking out leaves it">
+<title>Shift Clock</title>
+<style>
+:root {
+    --primary: var(--sb-brand, #0C2E6E);
+    --success: #10b981;
+    --success-strong: #059669;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --danger-strong: #dc2626;
+    --text: #1f2937;
+    --text-light: #6b7280;
+    --bg: #ffffff;
+    --bg-gray: #f9fafb;
+    --border: #e5e7eb;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --primary: var(--sb-brand, #6ea0ff);
+        --success: #34d399;
+        --success-strong: #10b981;
+        --warning: #fbbf24;
+        --danger: #f87171;
+        --danger-strong: #ef4444;
+        --text: #f3f4f6;
+        --text-light: #9ca3af;
+        --bg: #1f2937;
+        --bg-gray: #111827;
+        --border: #374151;
+    }
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-gray);
+    color: var(--text);
+    padding: 16px;
+    line-height: 1.4;
+}
+.cw-wrap { max-width: 480px; margin: 0 auto; display: grid; gap: 12px; }
+.cw-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+
+/* header */
+.cw-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cw-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cw-ico {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary); display: grid; place-items: center;
+}
+.cw-ico svg { width: 18px; height: 18px; }
+.cw-title h1 { font-size: 1.05rem; font-weight: 700; }
+.cw-meta { margin: 8px 0 0; font-size: .8rem; color: var(--text-light); }
+
+.cw-pill {
+    display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+    padding: 5px 11px; border-radius: 999px; font-size: .74rem; font-weight: 700;
+    letter-spacing: .02em; background: var(--bg-gray); color: var(--text-light); border: 1px solid var(--border);
+}
+.cw-pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+[data-state="on"] .cw-pill { color: var(--success-strong); background: color-mix(in srgb, var(--success) 12%, transparent); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+[data-state="on"] .cw-pill i { animation: cw-pulse 1.8s ease-in-out infinite; }
+[data-state="break"] .cw-pill { color: #b45309; background: color-mix(in srgb, var(--warning) 14%, transparent); border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+[data-state="busy"] .cw-pill i { animation: cw-pulse .9s ease-in-out infinite; }
+@keyframes cw-pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* clock face */
+.cw-face { text-align: center; padding: 22px 0 14px; }
+.cw-face-label { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-light); }
+.cw-face-value {
+    font-size: 3rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 4px;
+    font-variant-numeric: tabular-nums;
+}
+.cw-face-value.cw-small { font-size: 1.7rem; letter-spacing: -.01em; margin: 10px 0 6px; }
+[data-state="break"] .cw-face-value { color: #b45309; }
+@media (prefers-color-scheme: dark) { [data-state="break"] .cw-face-value { color: var(--warning); } }
+.cw-face-sub { font-size: .85rem; color: var(--text-light); min-height: 1.2em; }
+
+/* progress */
+.cw-progress { margin: 2px 0 14px; }
+.cw-bar { height: 8px; border-radius: 999px; background: var(--bg-gray); border: 1px solid var(--border); overflow: hidden; }
+.cw-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--success); transition: width .6s ease; }
+[data-state="break"] .cw-bar i { background: var(--warning); }
+.cw-prog-labels { display: flex; justify-content: space-between; margin-top: 5px; font-size: .7rem; color: var(--text-light); }
+
+/* stats */
+.cw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.cw-stats > div { background: var(--bg-gray); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.cw-stats dt { font-size: .66rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-light); }
+.cw-stats dd { font-size: 1.02rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.cw-actions { display: grid; gap: 8px; }
+.cw-btn {
+    width: 100%; min-height: 52px; border-radius: 12px; border: 0; cursor: pointer;
+    font: inherit; font-size: 1rem; font-weight: 700; color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    transition: transform .12s ease, filter .12s ease, background .2s ease;
+}
+.cw-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+.cw-btn:active:not(:disabled) { transform: scale(.98); }
+.cw-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.cw-btn:disabled { opacity: .6; cursor: progress; }
+.cw-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+.cw-primary { background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 4px 14px rgba(22,163,74,.28); }
+[data-state="on"] .cw-primary, [data-state="break"] .cw-primary,
+.cw-primary.cw-out { background: linear-gradient(135deg, #fb7185, #e11d48); box-shadow: 0 4px 14px rgba(225,29,72,.26); }
+.cw-secondary { min-height: 46px; font-size: .92rem; color: var(--text); background: var(--bg-gray); border: 1px solid var(--border); }
+.cw-secondary[hidden] { display: none; }
+.cw-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; animation: cw-rot .8s linear infinite; }
+@keyframes cw-rot { to { transform: rotate(360deg); } }
+
+.cw-error {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: .85rem;
+    color: var(--danger-strong); background: color-mix(in srgb, var(--danger) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.cw-error[hidden] { display: none; }
+
+/* group access */
+.cw-access {
+    margin-top: 16px; padding: 12px; border-radius: 12px; display: flex; gap: 11px; align-items: flex-start;
+    background: var(--bg-gray); border: 1px solid var(--border);
+}
+.cw-access-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--border); color: var(--text-light); }
+.cw-access-ico svg { width: 16px; height: 16px; }
+.cw-access.ok { background: color-mix(in srgb, var(--success) 8%, transparent); border-color: color-mix(in srgb, var(--success) 32%, transparent); }
+.cw-access.ok .cw-access-ico { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success-strong); }
+.cw-access-body { min-width: 0; flex: 1; }
+.cw-access-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cw-access-head strong { font-size: .88rem; }
+.cw-chip { font-size: .68rem; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--border); color: var(--text-light); white-space: nowrap; }
+.cw-access.ok .cw-chip { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success-strong); }
+.cw-access.busy .cw-chip { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.cw-access p { margin-top: 3px; font-size: .8rem; color: var(--text-light); }
+
+/* recent */
+.cw-recent h2 { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-light); margin-bottom: 8px; }
+.cw-recent ul { list-style: none; }
+.cw-recent li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.cw-recent li:first-child { border-top: 0; padding-top: 2px; }
+.cw-day { font-size: .88rem; font-weight: 600; }
+.cw-span, .cw-brk { font-size: .76rem; color: var(--text-light); }
+.cw-hrs { font-size: .95rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.cw-empty { font-size: .85rem; color: var(--text-light); padding: 4px 0; }
+
+/* footer */
+.cw-foot { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: .74rem; color: var(--text-light); padding: 2px 0 4px; }
+.cw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-light); }
+.cw-dot.live { background: var(--success); }
+.cw-dot.sim { background: var(--warning); }
+.cw-dot.off { background: var(--danger); }
+.cw-link { font: inherit; font-size: .74rem; color: var(--primary); background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 2px 4px; margin-left: 4px; }
+.cw-link[hidden] { display: none; }
+.cw-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent); border-radius: 4px; }
+.cw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<main class="cw-wrap" id="app" data-state="loading">
+    <section class="cw-card" aria-labelledby="ttl">
+        <header class="cw-top">
+            <div class="cw-title">
+                <span class="cw-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <h1 id="ttl">My shift</h1>
+            </div>
+            <span class="cw-pill" id="pill"><i></i><span id="pillTxt">Loading</span></span>
+        </header>
+        <p class="cw-meta" id="meta">&nbsp;</p>
+
+        <div class="cw-face">
+            <div class="cw-face-label" id="faceLabel">&nbsp;</div>
+            <div class="cw-face-value" id="faceValue">--:--:--</div>
+            <div class="cw-face-sub" id="faceSub">&nbsp;</div>
+        </div>
+
+        <div class="cw-progress" id="progress" hidden>
+            <div class="cw-bar" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="barFill"></i></div>
+            <div class="cw-prog-labels"><span id="pStart"></span><span id="pEnd"></span></div>
+        </div>
+
+        <dl class="cw-stats">
+            <div><dt>Worked</dt><dd id="stWorked">–</dd></div>
+            <div><dt>Break</dt><dd id="stBreak">–</dd></div>
+            <div><dt>Ends</dt><dd id="stEnds">–</dd></div>
+        </dl>
+
+        <div class="cw-actions">
+            <button class="cw-btn cw-primary" id="btnMain" type="button" disabled></button>
+            <button class="cw-btn cw-secondary" id="btnBreak" type="button" hidden></button>
+        </div>
+        <div class="cw-error" id="err" role="alert" hidden></div>
+
+        <aside class="cw-access" id="access" aria-label="Group access">
+            <span class="cw-access-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <div class="cw-access-body">
+                <div class="cw-access-head"><strong id="accName">Group</strong><span class="cw-chip" id="accChip">…</span></div>
+                <p id="accMsg">&nbsp;</p>
+            </div>
+        </aside>
+    </section>
+
+    <section class="cw-card cw-recent" aria-labelledby="recentTtl">
+        <h2 id="recentTtl">Recent shifts</h2>
+        <ul id="recent"></ul>
+    </section>
+
+    <footer class="cw-foot"><span class="cw-dot" id="syncDot"></span><span id="syncTxt">Connecting…</span><button type="button" class="cw-link" id="resetDemo" hidden>Reset demo</button></footer>
+    <div class="cw-sr" id="live" aria-live="polite"></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+// ── Setup ────────────────────────────────────────────────────────────────
+// Two ways to run this one file:
+//   connected  ?api=<https://backend>&user=<staffbase user id>   clock in/out joins/leaves the group via the backend
+//   demo       no ?api (or ?demo=1, or opened from disk)         the same screens driven by a built-in simulation
+// Other options: ?brand=<hex> accent colour. Demo only: ?group= ?unit= ?location= ?start=07:00 ?end=19:00
+const qs = new URLSearchParams(location.search);
+const API = (qs.get('api') || '').replace(/\/$/, '');
+let DEMO = qs.get('demo') === '1' || location.protocol === 'file:';
+if (/^[0-9a-f]{6}$/i.test(qs.get('brand') || '')) document.documentElement.style.setProperty('--primary', '#' + qs.get('brand'));
+
+const LOCALE = navigator.language || 'en-US';
+const fTime = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
+const fDay = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
+const $ = id => document.getElementById(id);
+const el = { app: $('app'), pillTxt: $('pillTxt'), meta: $('meta'), faceLabel: $('faceLabel'), faceValue: $('faceValue'),
+    faceSub: $('faceSub'), progress: $('progress'), bar: $('bar'), barFill: $('barFill'), pStart: $('pStart'), pEnd: $('pEnd'),
+    stWorked: $('stWorked'), stBreak: $('stBreak'), stEnds: $('stEnds'), btnMain: $('btnMain'), btnBreak: $('btnBreak'),
+    err: $('err'), access: $('access'), accName: $('accName'), accChip: $('accChip'), accMsg: $('accMsg'),
+    recent: $('recent'), syncDot: $('syncDot'), syncTxt: $('syncTxt'), live: $('live'), resetDemo: $('resetDemo') };
+
+const ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+};
+
+// ── State ────────────────────────────────────────────────────────────────
+const S = { cfg: null, user: qs.get('user'), st: null, skew: 0, busy: null, step: 0, err: '', flash: null, syncedAt: 0, offline: false };
+const now = () => Date.now() + S.skew;
+
+// ── Formatting ───────────────────────────────────────────────────────────
+const pad = n => String(n).padStart(2, '0');
+const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); };
+const hm = ms => { const m = Math.max(0, Math.round(ms / 60000)); return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'; };
+const mins = ms => Math.round(Math.max(0, ms) / 60000) + 'm';
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const setText = (node, t) => { if (node.textContent !== t) node.textContent = t; };
+
+function window_() {
+    const [sh, sm] = S.cfg.shift.start.split(':').map(Number), [eh, em] = S.cfg.shift.end.split(':').map(Number);
+    const s = new Date(now()); s.setHours(sh, sm, 0, 0);
+    const e = new Date(now()); e.setHours(eh, em, 0, 0);
+    if (e <= s) e.setDate(e.getDate() + 1);
+    return { start: s.getTime(), end: e.getTime() };
+}
+function metrics() {
+    const sh = S.st && S.st.shift;
+    if (!sh) return { worked: 0, brk: 0, liveBreak: 0 };
+    const liveBreak = sh.breakStartedAt ? now() - sh.breakStartedAt : 0;
+    const brk = sh.breakMs + liveBreak;
+    return { worked: Math.max(0, now() - sh.clockedInAt - brk), brk, liveBreak };
+}
+function friendly(e) {
+    return e instanceof TypeError ? "Can't reach the clock service. Check your connection and try again." : (e.message || 'Something went wrong.');
+}
+
+// ── Built-in demo backend ────────────────────────────────────────────────
+// Same request/response shapes as the real backend (server.py). State lives in this browser only; nothing is sent anywhere.
+const Demo = (() => {
+    const KEY = 'shiftclock.demo.v1';
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const hhmm = (v, d) => /^\d{1,2}:\d{2}$/.test(v || '') ? v : d;
+    const cfg = { ok: true, mode: 'demo', group: { id: 'demo-group', name: qs.get('group') || 'On Clock' },
+        defaultUser: 'demo', users: [{ id: 'demo', name: 'Demo user' }],
+        shift: { start: hhmm(qs.get('start'), '07:00'), end: hhmm(qs.get('end'), '19:00'),
+                 unit: qs.get('unit') || 'Medical-Surgical Unit', location: qs.get('location') || 'Main Campus' } };
+
+    function seed() {                                   // three plausible past shifts, anchored to today
+        const [sh, sm] = cfg.shift.start.split(':').map(Number), [eh, em] = cfg.shift.end.split(':').map(Number);
+        return [[1, 3, 8, 30], [2, -2, 11, 45], [3, 5, -1, 30]].map(([days, jin, jout, brk]) => {
+            const s = new Date(); s.setDate(s.getDate() - days); s.setHours(sh, sm + jin, 0, 0);
+            const e = new Date(s); e.setHours(eh, em + jout, 0, 0); if (e <= s) e.setDate(e.getDate() + 1);
+            return { start: s.getTime(), end: e.getTime(), breakMs: brk * 60000, workedMs: e - s - brk * 60000, sample: true };
+        });
+    }
+    const fresh = () => ({ v: 1, member: false, clockedInAt: null, breakStartedAt: null, breakMs: 0, history: seed() });
+    let st;
+    try { st = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
+    if (!st || st.v !== 1) st = fresh();
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} };
+    const reset = () => { try { localStorage.removeItem(KEY); } catch (_) {} };
+
+    const payload = extra => Object.assign({ ok: true, userId: 'demo', name: 'Demo user', onClock: st.member, onBreak: !!st.breakStartedAt,
+        shift: st.clockedInAt == null ? null : { clockedInAt: st.clockedInAt, breakMs: st.breakMs, breakStartedAt: st.breakStartedAt, adopted: false },
+        last: st.history[0] || null, history: st.history.slice(0, 5), group: cfg.group, mode: 'demo', serverTime: Date.now() }, extra);
+
+    function endShift(now) {
+        if (st.clockedInAt == null) return null;
+        const brk = st.breakMs + (st.breakStartedAt ? now - st.breakStartedAt : 0);
+        const entry = { start: st.clockedInAt, end: now, breakMs: brk, workedMs: Math.max(0, now - st.clockedInAt - brk) };
+        st.history.unshift(entry); st.history.length = Math.min(st.history.length, 30);
+        st.clockedInAt = null; st.breakStartedAt = null; st.breakMs = 0;
+        return entry;
+    }
+    async function call(path, opts) {
+        const body = opts && opts.body ? JSON.parse(opts.body) : {};
+        const route = path.split('?')[0];
+        if (route === '/api/config') return Object.assign({ serverTime: Date.now() }, cfg);
+        if (route === '/api/status') return payload();
+        if (route === '/api/clock-in' || route === '/api/clock-out') {
+            const joining = route === '/api/clock-in', vms = 900 + Math.floor(Math.random() * 500);
+            await wait(450 + vms);                      // roughly what the real round trip feels like
+            const now = Date.now(); let ended = null;
+            st.member = joining;
+            if (joining) { if (st.clockedInAt == null) { st.clockedInAt = now; st.breakStartedAt = null; st.breakMs = 0; } }
+            else ended = endShift(now);
+            save();
+            return payload({ action: route.slice(5), verified: true, at: now, ended,
+                steps: [{ label: joining ? 'added' : 'removed', ms: 450 }, { label: 'verified', ms: vms }] });
+        }
+        if (route === '/api/break') {
+            if (st.clockedInAt == null) throw new Error('Clock in before starting a break.');
+            const now = Date.now();
+            if (body.action === 'start' && !st.breakStartedAt) st.breakStartedAt = now;
+            else if (body.action === 'end' && st.breakStartedAt) { st.breakMs += now - st.breakStartedAt; st.breakStartedAt = null; }
+            save();
+            return payload({ action: 'break-' + body.action, at: now });
+        }
+        throw new Error('Not found');
+    }
+    return { call, reset };
+})();
+
+// ── API ──────────────────────────────────────────────────────────────────
+async function api(path, opts) {
+    if (DEMO) return Demo.call(path, opts);
+    const o = Object.assign({ cache: 'no-store' }, opts);
+    if (o.body) o.headers = { 'Content-Type': 'application/json' };      // GETs stay "simple" requests: no CORS preflight
+    const r = await fetch(API + path, o);
+    let j = null; try { j = await r.json(); } catch (_) {}
+    if (!r.ok || !j || j.ok === false) throw new Error((j && j.error && j.error.message) || ('Request failed (' + r.status + ')'));
+    return j;
+}
+function apply(st) { S.st = st; S.skew = st.serverTime - Date.now(); S.syncedAt = Date.now(); S.offline = false; }
+
+async function refresh() {
+    if (S.busy || !S.cfg || S.fatal) return;
+    try { apply(await api('/api/status?user=' + encodeURIComponent(S.user))); }
+    catch (e) { S.offline = e instanceof TypeError; if (!S.offline) S.err = friendly(e); }
+    render();
+}
+
+async function act(kind, body) {
+    if (S.busy) return;
+    S.busy = kind; S.err = ''; S.flash = null; S.step = 0; render();
+    const t = setTimeout(() => { S.step = 1; render(); }, 1300);
+    try {
+        const out = await api('/api/' + kind, { method: 'POST', body: JSON.stringify(Object.assign({ user: S.user }, body)) });
+        apply(out);
+        if (kind !== 'break') {
+            S.flash = { kind, at: out.at, verified: out.verified, demo: out.mode === 'demo', ms: out.steps && out.steps[1] ? out.steps[1].ms : 0 };
+            say(kind === 'clock-in' ? 'Clocked in. You joined ' + S.cfg.group.name + '.' : 'Clocked out. You left ' + S.cfg.group.name + '.');
+        }
+    } catch (e) {
+        S.err = friendly(e);
+        say('Error: ' + S.err);
+    } finally {
+        clearTimeout(t); S.busy = null; render();
+    }
+}
+function say(msg) { el.live.textContent = ''; setTimeout(() => { el.live.textContent = msg; }, 50); }
+
+// ── Render ───────────────────────────────────────────────────────────────
+function setButton(btn, key, html, disabled) {
+    if (btn.dataset.k !== key) { btn.innerHTML = html; btn.dataset.k = key; }
+    btn.disabled = !!disabled;
+}
+
+function render() {
+    const cfg = S.cfg, st = S.st;
+    if (!cfg || !st) {
+        el.app.dataset.state = 'loading';
+        setText(el.pillTxt, S.fatal ? 'Unavailable' : S.offline ? 'Offline' : 'Loading');
+        if (S.fatal) setButton(el.btnMain, 'fatal', 'Clock unavailable', true);
+        else setButton(el.btnMain, 'load', '<span class="cw-spin"></span>Loading…', true);
+        if (S.err) { el.err.hidden = false; setText(el.err, S.err); }
+        syncFooter();
+        return;
+    }
+
+    const state = S.busy && S.busy !== 'break' ? 'busy' : st.onClock ? (st.onBreak ? 'break' : 'on') : 'off';
+    el.app.dataset.state = state;
+    const w = window_(), n = now(), m = metrics();
+    const lastToday = st.last && sameDay(st.last.end, n) && !st.onClock ? st.last : null;
+
+    setText(el.meta, fDay.format(n) + ' · ' + cfg.shift.unit + ' · ' + cfg.shift.location);
+    setText(el.pillTxt, S.busy === 'clock-in' ? 'Clocking in…' : S.busy === 'clock-out' ? 'Clocking out…'
+        : st.onClock ? (st.onBreak ? 'On break' : 'On shift') : 'Off the clock');
+
+    // clock face
+    const big = el.faceValue;
+    big.classList.toggle('cw-small', false);
+    if (st.onClock && st.shift) {
+        if (st.onBreak) {
+            setText(el.faceLabel, 'On break'); setText(big, clock(m.liveBreak));
+            setText(el.faceSub, 'Shift timer paused at ' + hm(m.worked));
+        } else {
+            setText(el.faceLabel, 'Time worked'); setText(big, clock(m.worked));
+            setText(el.faceSub, 'Clocked in ' + fTime.format(st.shift.clockedInAt) + (st.shift.adopted ? ' (picked up from the group)' : ''));
+        }
+    } else if (lastToday) {
+        big.classList.add('cw-small');
+        setText(el.faceLabel, 'Shift complete'); setText(big, hm(lastToday.workedMs) + ' worked');
+        setText(el.faceSub, 'Clocked out ' + fTime.format(lastToday.end) + ' · break ' + mins(lastToday.breakMs));
+    } else {
+        big.classList.add('cw-small');
+        setText(el.faceLabel, 'Scheduled shift');
+        setText(big, fTime.format(w.start) + ' – ' + fTime.format(w.end));
+        setText(el.faceSub, n < w.start - 30 * 60000 ? 'Starts in ' + hm(w.start - n)
+            : n < w.end ? 'Started at ' + fTime.format(w.start) + ' · not clocked in yet' : 'Shift window has ended');
+    }
+
+    // progress + stats
+    const on = st.onClock && st.shift;
+    el.progress.hidden = !on;
+    if (on) {
+        const pct = Math.min(100, Math.round(m.worked / (w.end - w.start) * 100));
+        el.barFill.style.width = pct + '%'; el.bar.setAttribute('aria-valuenow', pct);
+        setText(el.pStart, fTime.format(w.start)); setText(el.pEnd, fTime.format(w.end));
+    }
+    setText(el.stWorked, on ? hm(m.worked) : lastToday ? hm(lastToday.workedMs) : '–');
+    setText(el.stBreak, on ? mins(m.brk) : lastToday ? mins(lastToday.breakMs) : '–');
+    setText(el.stEnds, fTime.format(w.end));
+
+    // buttons
+    const out = st.onClock;
+    if (S.busy && S.busy !== 'break') {
+        setButton(el.btnMain, 'busy-' + S.busy, '<span class="cw-spin"></span>' + (S.busy === 'clock-in' ? 'Clocking in…' : 'Clocking out…'), true);
+        el.btnMain.classList.toggle('cw-out', S.busy === 'clock-out');
+    } else {
+        setButton(el.btnMain, out ? 'out' : 'in', out ? ICON.stop + 'Clock out' : ICON.play + (lastToday ? 'Clock back in' : 'Clock in'), !!S.busy);
+        el.btnMain.classList.toggle('cw-out', out);
+    }
+    el.btnBreak.hidden = !out;
+    if (out) setButton(el.btnBreak, st.onBreak ? 'endbrk' : 'brk', ICON.pause + (st.onBreak ? 'End break' : 'Start break'), !!S.busy);
+
+    // error
+    el.err.hidden = !S.err; setText(el.err, S.err);
+
+    // group access
+    const g = cfg.group.name, f = S.flash;
+    const how = f ? (f.demo ? ' · simulated' : f.verified ? ' · verified in ' + (f.ms / 1000).toFixed(1) + 's' : ' · still syncing') : '';
+    let tone = '', chip, msg;
+    setText(el.accName, g + ' group');
+    if (S.busy === 'clock-in') { tone = 'busy'; chip = 'Joining…'; msg = S.step ? 'Confirming your membership…' : 'Adding you to ' + g + '…'; }
+    else if (S.busy === 'clock-out') { tone = 'busy'; chip = 'Leaving…'; msg = S.step ? 'Confirming the change…' : 'Removing you from ' + g + '…'; }
+    else if (st.onClock) {
+        tone = 'ok'; chip = 'Joined';
+        msg = f && f.kind === 'clock-in'
+            ? 'Added at ' + fTime.format(f.at) + how
+            : (st.pending ? 'Syncing your membership…' : "You're in " + g + '. Clocking out removes you.');
+    } else {
+        chip = 'Not joined';
+        msg = f && f.kind === 'clock-out'
+            ? 'Removed at ' + fTime.format(f.at) + how
+            : 'Clock in to join ' + g + '.';
+    }
+    el.access.className = 'cw-access ' + tone;
+    setText(el.accChip, chip); setText(el.accMsg, msg);
+    el.access.querySelector('.cw-access-ico').innerHTML = tone === 'ok' ? ICON.check : ICON.people;
+
+    renderRecent();
+    syncFooter();
+}
+
+function renderRecent() {
+    const h = (S.st.history || []).filter(x => !(S.st.shift && x.start === S.st.shift.clockedInAt));
+    const sig = JSON.stringify(h.map(x => [x.start, x.end]));
+    if (el.recent.dataset.sig === sig) return;
+    el.recent.dataset.sig = sig;
+    el.recent.replaceChildren();
+    if (!h.length) { const li = document.createElement('li'); li.className = 'cw-empty'; li.textContent = 'No shifts yet.'; el.recent.append(li); return; }
+    for (const x of h.slice(0, 4)) {
+        const li = document.createElement('li');
+        const left = document.createElement('div'), right = document.createElement('div');
+        const d = document.createElement('div'); d.className = 'cw-day'; d.textContent = fDay.format(x.start);
+        const s = document.createElement('div'); s.className = 'cw-span'; s.textContent = fTime.format(x.start) + ' – ' + fTime.format(x.end) + (x.external ? ' · ended outside the widget' : '');
+        left.append(d, s);
+        const hrs = document.createElement('div'); hrs.className = 'cw-hrs'; hrs.textContent = hm(x.workedMs);
+        const b = document.createElement('div'); b.className = 'cw-brk'; b.textContent = 'break ' + mins(x.breakMs);
+        right.append(hrs, b);
+        li.append(left, right); el.recent.append(li);
+    }
+}
+
+function syncFooter() {
+    let cls = 'live', txt;
+    if (S.fatal) { cls = 'off'; txt = 'Not available for this account'; }
+    else if (S.offline) { cls = 'off'; txt = "Can't reach the clock service · retrying"; }
+    else if (S.st && S.st.warning) { cls = 'sim'; txt = 'Staffbase is not answering · showing last known state'; }
+    else if (S.st && S.st.mode === 'demo') { cls = 'sim'; txt = 'Demo mode · runs in this page, nothing is sent anywhere'; }
+    else if (S.st && S.st.mode === 'sim') { cls = 'sim'; txt = 'Simulated · group changes stay in memory'; }
+    else if (S.st) { txt = 'Live · synced ' + new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(S.syncedAt); }
+    else { cls = ''; txt = 'Connecting…'; }
+    el.syncDot.className = 'cw-dot ' + cls; setText(el.syncTxt, txt);
+    el.resetDemo.hidden = !DEMO;
+}
+
+// ── Wiring ───────────────────────────────────────────────────────────────
+el.btnMain.addEventListener('click', () => act(S.st && S.st.onClock ? 'clock-out' : 'clock-in'));
+el.btnBreak.addEventListener('click', () => act('break', { action: S.st && S.st.onBreak ? 'end' : 'start' }));
+el.resetDemo.addEventListener('click', () => { Demo.reset(); location.reload(); });
+
+// With no ?api, a page served by the real backend answers /api/config. A static host (GitHub Pages) answers 404:
+// that means "no backend here", so run the demo. A network failure is NOT treated as "no backend": it shows as offline.
+async function chooseBackend() {
+    if (DEMO || API) return;
+    try {
+        const r = await fetch('/api/config', { cache: 'no-store' });
+        const j = await r.json().catch(() => null);
+        if (!(r.ok && j && j.ok)) DEMO = true;
+    } catch (_) { /* unreachable: leave DEMO off, the normal offline path reports it */ }
+}
+
+(async function boot() {
+    await chooseBackend();
+    try {
+        S.cfg = await api('/api/config');
+        S.user = S.user || S.cfg.defaultUser;
+        apply(await api('/api/status?user=' + encodeURIComponent(S.user)));
+    } catch (e) {
+        S.err = friendly(e);
+        S.offline = e instanceof TypeError;                     // network failure: keep retrying
+        S.fatal = !S.offline;                                   // the service answered and said no: don't
+    }
+    render();
+    setInterval(() => { if (S.st) render(); }, 1000);          // live timer
+    setInterval(refresh, 15000);                                // pick up changes made in Studio
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();
+})();
+</script>
+</body>
+</html>
