@@ -1,0 +1,43 @@
+{
+  "hex": {
+    "#0c2e6e": "#003c72",
+    "#1697de": "#3091e2",
+    "#e9f1ff": "#ebf8ff",
+    "#1a2c42": "#282828"
+  },
+  "primary": {
+    "background": "#003c72",
+    "text": "#ffffff",
+    "ghost": "#003c72"
+  },
+  "secondary": {
+    "background": "#ffbe00",
+    "text": "#282828",
+    "ghost": "#282828"
+  },
+  "extra_colors": [
+    {
+      "title": "Spotlight Yellow",
+      "color": "#FFBE00"
+    }
+  ],
+  "logo": {
+    "media_external_id": "<externalId of the uploaded logo png>",
+    "name": "logo-primary.png"
+  },
+  "ai_icon": {
+    "media_external_id": "<externalId of icon-square.png>",
+    "name": "icon-square.png"
+  },
+  "fonts": {
+    "google_import": "@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap');",
+    "replace": {
+      "'Inter'": "'Public Sans'",
+      "Poppins": "'Source Serif 4'"
+    }
+  },
+  "old_brand_words": [
+    "LegacyHealth",
+    "MedTechCo"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "installations": [
+    {
+      "match": {
+        "title": "LegacyHealth Today"
+      },
+      "titles": {
+        "en_US": "NewHealth Today",
+        "de_DE": "NewHealth Aktuell",
+        "es_MX": "NewHealth Hoy"
+      }
+    },
+    {
+      "match": {
+        "title": "Caregiver Spotlight",
+        "plugin": "news"
+      },
+      "titles": {
+        "en_US": "Team Member Spotlight"
+      }
+    }
+  ],
+  "spaces": [
+    {
+      "match": {
+        "name": "LegacyHealth Montana"
+      },
+      "name": "NewHealth York Hospital",
+      "adminIDs": [
+        "<admin user id>"
+      ]
+    }
+  ]
+}

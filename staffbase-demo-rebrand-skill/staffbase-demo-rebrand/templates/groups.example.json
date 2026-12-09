@@ -1,0 +1,38 @@
+{
+  "groups": [
+    {
+      "match": {
+        "name": "Clinic & Hospital Operations Team"
+      },
+      "name": "Hospital & Clinical Team Members",
+      "description": "Frontline team members at our hospitals.",
+      "conditions": [
+        {
+          "tags": [
+            "profile:grouptagworkforce:frontline"
+          ]
+        }
+      ]
+    },
+    {
+      "match": {
+        "short": "f2c685"
+      },
+      "name": "All NewHealth Team Members"
+    },
+    {
+      "_comment": "system groups (names starting __) are refused unless allow_system is true; groups with an image are skipped (rename in Studio)",
+      "match": {
+        "name": "Corporate & Support Team"
+      },
+      "name": "Corporate Services (York)",
+      "conditions": [
+        {
+          "tags": [
+            "profile:grouptagregion:corporate"
+          ]
+        }
+      ]
+    }
+  ]
+}

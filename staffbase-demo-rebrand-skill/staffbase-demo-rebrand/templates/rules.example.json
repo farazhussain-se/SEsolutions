@@ -1,0 +1,118 @@
+{
+  "_comment": "Regex pairs applied top to bottom: longest and most specific first. 'bad' is the leftover pattern used by scrub.BAD, apply_pages/apply_emails and the audit; include previous customers, their cities and domains (a pattern like 'legacyhealth' also matches legacyhealth.org links, which is how apply_emails resets another brand's href).",
+  "rules": [
+    [
+      "LegacyHealth Health (?:&amp;|&) Services",
+      "NewHealth Health"
+    ],
+    [
+      "LegacyHealth Health",
+      "NewHealth Health"
+    ],
+    [
+      "LegacyHealth St\\.? Vincent Medical Center",
+      "NewHealth York Hospital"
+    ],
+    [
+      "St\\.? Vincent",
+      "York Hospital"
+    ],
+    [
+      "LEGACYHEALTH",
+      "NEWHEALTH"
+    ],
+    [
+      "legacyhealth\\.example",
+      "newhealth.example"
+    ],
+    [
+      "LegacyHealth",
+      "NewHealth"
+    ],
+    [
+      "Caregiver Conversations",
+      "Team Member Conversations"
+    ],
+    [
+      "caregivers",
+      "team members"
+    ],
+    [
+      "Caregivers",
+      "Team Members"
+    ],
+    [
+      "caregiver",
+      "team member"
+    ],
+    [
+      "Caregiver",
+      "Team Member"
+    ],
+    [
+      "CAREGIVERS",
+      "TEAM MEMBERS"
+    ],
+    [
+      "CAREGIVER",
+      "TEAM MEMBER"
+    ],
+    [
+      "MyChart",
+      "MyNewHealth"
+    ],
+    [
+      "Pacific Time",
+      "Eastern Time"
+    ],
+    [
+      "\\bPT\\b",
+      "ET"
+    ],
+    [
+      "\\bPST\\b",
+      "EST"
+    ],
+    [
+      "Seattle, WA",
+      "York, PA"
+    ],
+    [
+      "Seattle",
+      "York"
+    ],
+    [
+      "Portland, OR",
+      "Gettysburg, PA"
+    ],
+    [
+      "Portland",
+      "Gettysburg"
+    ],
+    [
+      "Pacific Northwest",
+      "Central Pennsylvania"
+    ],
+    [
+      "PRIORCARE HEALTH",
+      "NEWHEALTH HEALTH"
+    ],
+    [
+      "PriorCare Health",
+      "NewHealth"
+    ],
+    [
+      "PastHospital Health",
+      "NewHealth"
+    ],
+    [
+      "PriorCare",
+      "NewHealth"
+    ],
+    [
+      "PastHospital",
+      "NewHealth"
+    ]
+  ],
+  "bad": "legacyhealth|caregiver|priorcare|pasthospital|seattle|portland|missoula|montana|oregon|california|mychart|swire|medtechco|pastauto|wynn|staffbase|sitecore|illustrative"
+}

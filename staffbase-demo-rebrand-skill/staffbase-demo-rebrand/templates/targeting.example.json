@@ -1,0 +1,41 @@
+{
+  "channels": [
+    {
+      "match": {
+        "title": "Hospital & Clinic Operations News"
+      },
+      "postLevelTargeting": true,
+      "all_posts": {
+        "groups": [
+          {
+            "name": "Frontline Team"
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "title": "NewHealth Today"
+      },
+      "postLevelTargeting": true,
+      "posts": [
+        {
+          "title_contains": "Digital-channel adoption",
+          "groups": [
+            {
+              "name": "Corporate Services (York)"
+            }
+          ]
+        },
+        {
+          "title_contains": "Your time is your time",
+          "groups": [
+            {
+              "name": "Frontline Team"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

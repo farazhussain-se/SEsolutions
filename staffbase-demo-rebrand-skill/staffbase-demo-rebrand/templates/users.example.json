@@ -1,0 +1,33 @@
+{
+  "users": [
+    {
+      "match": {
+        "name": "Maria Alvarez"
+      },
+      "set": {
+        "location": "York, PA",
+        "position": "Registered Nurse",
+        "department": "Nursing, Med-Surg 4 West",
+        "profile": {
+          "grouptagregion": "york-hospital",
+          "workertype": "frontline"
+        }
+      }
+    },
+    {
+      "match": {
+        "name": "David Reeves"
+      },
+      "set": {
+        "location": "York, PA",
+        "position": "Senior Revenue Cycle Analyst",
+        "department": "Revenue Cycle",
+        "profile": {
+          "grouptagregion": "corporate",
+          "workertype": "office"
+        }
+      },
+      "role": "WeBranchReaderRole"
+    }
+  ]
+}
