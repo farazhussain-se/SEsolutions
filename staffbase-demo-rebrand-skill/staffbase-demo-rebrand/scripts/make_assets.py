@@ -37,7 +37,7 @@ PRIMARY = hexrgb(a.primary)
 
 def normalize_svg(text):
     """Make a website SVG renderable: drop a hidden-sprite style on the root (height:0; position:absolute; display:none,
-    as aus.com ships its logo) and wrap the artwork in a SQUARE viewBox so qlmanage's square thumbnail never crops a wide logo."""
+    as some customer sites ship their logo) and wrap the artwork in a SQUARE viewBox so qlmanage's square thumbnail never crops a wide logo."""
     import re
     m = re.search(r"<svg\b[^>]*>", text, re.I)
     if not m:

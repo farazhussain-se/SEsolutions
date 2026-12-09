@@ -87,7 +87,7 @@ Editor at `/studio/content/page/<id>/edit`. Pencil icon next to the page title r
 - `javascript_tool` uses `action: javascript_exec` with `text`; top-level `await` works, async IIFEs return `{}`. Verification reads (`document.body.innerText` includes-checks against an expected-strings list) beat screenshots for "is the old brand gone".
 - Upload: `find` the `input[type=file]` ref, then `file_upload` (multiple files in one call: 7, 24, 28, 38 were used); one icon per call for Launchpad apps.
 - Discover an endpoint: reload the page with `read_network_requests` tracking on, then act; filter by `/api/` or a draft id. This is how the email and template endpoints were found.
-- Nothing in Navigator or the employee app was ever run as Maria or David (the Connect popup did not open under automation, and the comments were posted as Mika). Plan one manual pass for that.
+- Nothing in Navigator or the employee app was ever run as Maria or David (the Connect popup did not open under automation, and the comments were posted as the admin account). Plan one manual pass for that.
 
 ## Opened but not edited in the NewHealth run (check them next time)
 Studio > Settings > Branding Colors, Fonts, Email and App and Intranet; AI Trust Hub > Organization Voice (the Add Guidelines menu was opened only); Navigator Helpers and Glossary tabs. `whitelabelConfig` email and Studio-login logos are still the default Staffbase "DEMO" tile.

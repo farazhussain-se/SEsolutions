@@ -277,7 +277,7 @@ S["emails"].pop(oid("2", 9))
 c, o = run("audit_leftovers.py", "--terms", "old health|caregiver|insureco", "--skip-media")
 surfaces = sorted(l[3:].split(":")[0] for l in o.splitlines() if l.startswith("== "))
 check("final audit shows only the known unfixable leftovers (image group name, sent-email title)", surfaces == ["emails (title/name)", "groups"], (surfaces, o[-600:]))
-# 14 make_assets.normalize_svg: a website logo shipped as a hidden sprite (aus.com: style="height:0;position:absolute;width:0") rendered blank,
+# 14 make_assets.normalize_svg: a website logo shipped as a hidden sprite (a customer site: style="height:0;position:absolute;width:0") rendered blank,
 # and a wide logo in qlmanage's square thumbnail was cropped. Extract the function (the script parses argv at import) and test it.
 import re, shutil
 src = open(os.path.join(SC, "make_assets.py")).read()

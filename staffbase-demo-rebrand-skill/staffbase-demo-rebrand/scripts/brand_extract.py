@@ -33,7 +33,7 @@ def get(url, binary=False, cap=2_000_000):
 try:
     html = get(a.url)
 except Exception as e:
-    raise SystemExit(f"Could not fetch {a.url}: {e}\nSome sites block scripted fetches or reset the connection (policeco-grc.gc.ca did). "
+    raise SystemExit(f"Could not fetch {a.url}: {e}\nSome sites block scripted fetches or reset the connection (some government sites do). "
                      "Open the site in Chrome instead and read the header colours, fonts and logo from the page (see references/ui-recipes.md), "
                      "or give make_assets.py a logo file you already have.")
 css_urls = [urllib.parse.urljoin(a.url, m) for m in re.findall(r'<link[^>]+rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)', html, re.I)]
