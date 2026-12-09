@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How spaces, channels and roles work together</title>
+<style>
+:root{
+  --teal:#022d2b; --green:#0c714f; --mint:#dcebe4; --mint2:#eef6f2; --cream:#fceee3;
+  --ink:#12302d; --muted:#52615e; --line:#c4d9cf; --white:#fff;
+  --amber:#8a4b08; --amber-bg:#fdf1e4; --amber-line:#e9b98c;
+  --red:#8c2a24; --red-bg:#fbeeed; --red-line:#e3a4a0;
+  --focus:#0b5fff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;font-size:14px;line-height:1.4;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+svg{display:block}
+
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 14px}
+
+/* header */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-weight:800}
+.sub{margin-top:6px;color:var(--muted);max-width:640px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:7px;background:var(--mint2);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-weight:600;font-size:12px;color:var(--teal)}
+.steps li b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;font-size:11px}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:var(--green);margin:0 0 8px}
+
+/* personas */
+.personas{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:16px}
+.pgroup{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;padding:8px;border-radius:14px;border:1px dashed var(--line);background:#fff;position:relative}
+.pgroup > .gname{position:absolute;top:-9px;left:12px;background:#fff;padding:0 6px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.pgroup.run{flex:3 1 520px}
+.pgroup.read{flex:3 1 520px}
+.persona{flex:1 1 150px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:140px;transition:border-color .15s,background .15s,box-shadow .15s}
+.persona:hover{border-color:var(--green)}
+.persona .r{font-weight:800;color:var(--teal);font-size:14px}
+.persona .w{font-size:12px;color:var(--muted)}
+.persona[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);box-shadow:0 4px 14px rgba(2,45,43,.25)}
+.persona[aria-pressed="true"] .r,.persona[aria-pressed="true"] .w{color:#fff}
+.persona[aria-pressed="true"] .w{opacity:.85}
+
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:20px;align-items:start}
+
+/* map */
+.map{border:1.5px solid var(--line);border-radius:18px;background:linear-gradient(180deg,var(--mint2),#fff 60%);padding:16px 14px 14px;position:relative}
+.band{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:22px}
+.band .t{font-weight:800;color:var(--teal);letter-spacing:.02em;text-transform:uppercase;font-size:12px}
+.band .d{font-size:12px;color:var(--muted)}
+.band .grow{flex:1}
+.band.lvl3{border-color:var(--green);box-shadow:0 0 0 2px var(--mint)}
+.spaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.space{position:relative;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:10px;transition:opacity .2s,border-color .2s,box-shadow .2s}
+.space.ent{grid-column:1 / -1}
+.space.ent .chans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.space.lvl0{background:#f4f6f5;border-style:dashed}
+.space.lvl0 .meta,.space.lvl0 .chans{opacity:.62}
+.space.lvl3{border-color:var(--green);box-shadow:0 0 0 2px var(--mint)}
+.space.sel{border-color:var(--focus)}
+.pill{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-bottom:8px;border:0;border-radius:10px;background:var(--teal);color:#fff;padding:8px 10px 8px 12px;font-weight:700;font-size:13px;line-height:1.2;text-align:left}
+.pill{flex-wrap:wrap}
+.pill > span:first-child{flex:1 1 105px;min-width:0}
+.pill.sel{box-shadow:0 0 0 3px var(--focus)}
+.space.lvl0 .pill{background:#6b7a77}
+.pill:hover{background:var(--green)}
+.meta{display:grid;gap:3px;font-size:12px;color:var(--muted);margin:2px 2px 9px}
+.meta div{display:flex;gap:6px;align-items:flex-start}
+.meta svg{flex:none;margin-top:1px;color:var(--green)}
+.chans{display:grid;gap:6px}
+.chan{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;text-align:left;background:var(--mint2);border:1.5px solid transparent;border-radius:9px;padding:8px 9px;min-height:38px;font-weight:600;font-size:13px;color:var(--teal);transition:background .15s,border-color .15s}
+.chan:hover{border-color:var(--green)}
+.chan .nm{flex:1 1 96px;min-width:0}
+.chan.lvl0{background:#eceeed;color:#5b6663;font-weight:500}
+.chan.sel{border-color:var(--focus);background:#fff;box-shadow:0 0 0 2px var(--focus)}
+.chan.lvl3{background:var(--mint)}
+.chan.lvl2{background:var(--mint);border-color:var(--green)}
+.ap{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:999px;padding:1px 6px;white-space:nowrap}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(12,113,79,.55)}100%{box-shadow:0 0 0 14px rgba(12,113,79,0)}}
+.pulse{animation:pulse 1s ease-out 2}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;outline:3px solid var(--green)}*{transition:none!important}}
+
+.badge{flex:none;display:inline-flex;align-items:center;gap:4px;border-radius:999px;font-size:11px;font-weight:800;padding:2px 8px;line-height:1.3;letter-spacing:.01em}
+.b3{background:var(--teal);color:#fff}
+.b2{background:var(--green);color:#fff}
+.b1{background:var(--mint);color:var(--teal);border:1px solid #b6d3c5}
+.b0{background:#e6e9e8;color:#4f5b58}
+.pill .badge{background:rgba(255,255,255,.2);color:#fff;border:0}
+.space.lvl0 .pill .badge{background:rgba(255,255,255,.22)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+
+/* panel */
+.panel{display:grid;gap:12px}
+.card{border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:12px 13px}
+.card h3{margin:0 0 6px;font-size:15px;color:var(--teal);font-weight:800;line-height:1.2}
+.card .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--green);margin-bottom:4px}
+.card p{color:var(--muted);font-size:13px}
+.kv{display:grid;gap:4px;margin-top:8px;font-size:13px}
+.kv div{display:flex;gap:8px}
+.kv dt,.kv .kk{flex:none;width:92px;color:var(--muted);font-size:12px;padding-top:1px}
+.kv .vv{flex:1;font-weight:600;color:var(--ink)}
+.flow{display:grid;gap:6px;margin-top:10px}
+.flow .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;font-size:12px;font-weight:600;background:var(--mint2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--teal)}
+.chip small{font-weight:500;color:var(--muted)}
+.arrow{color:var(--green);font-weight:800;font-size:12px;padding-left:2px}
+.actions{display:grid;gap:6px}
+.act{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600;font-size:13px;transition:border-color .15s,background .15s}
+.act:hover:not(:disabled){border-color:var(--green)}
+.act[aria-pressed="true"]{border-color:var(--teal);background:var(--mint2)}
+.act:disabled{opacity:.55;cursor:not-allowed}
+.act .lb{flex:1}
+.st{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
+.st.ok{background:var(--green);color:#fff}
+.st.pending{background:var(--amber-bg);color:var(--amber);border:1.5px solid var(--amber-line)}
+.st.no{background:var(--red-bg);color:var(--red);border:1.5px solid var(--red-line)}
+.st.na{background:#e6e9e8;color:#4f5b58}
+.result{border-radius:12px;padding:11px 12px;border:1.5px solid var(--line);background:var(--mint2);font-size:13px}
+.result b{display:block;font-size:14px;margin-bottom:3px}
+.result.ok{background:var(--mint);border-color:var(--green)}
+.result.ok b{color:var(--teal)}
+.result.pending{background:var(--amber-bg);border-color:var(--amber-line)}
+.result.pending b{color:var(--amber)}
+.result.no{background:var(--red-bg);border-color:var(--red-line)}
+.result.no b{color:var(--red)}
+.result.idle{color:var(--muted)}
+.seen{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.seen .cap{font-size:12px;font-weight:700;color:var(--teal);width:100%}
+.seen .chip.off{background:#f1f3f2;color:#5b6663;border-style:dashed}
+
+.who{margin:0 0 18px;background:var(--mint2);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 22px;align-items:start}
+.who h3{margin-bottom:4px}
+.who .flow{margin-top:0;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start}
+.who .flow .row{gap:5px}
+.who .flow .arrow{padding-top:18px;font-size:16px}
+.who .kv{margin-top:0}
+.who .kv .kk{width:48px}
+.foot{margin-top:14px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* tablet and phone */
+@media (max-width:900px){
+  .main{grid-template-columns:1fr}
+  .who{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:14px 12px 12px}
+  h1{font-size:20px}
+  .spaces{grid-template-columns:1fr}
+  .space.ent .chans{grid-template-columns:1fr}
+  .persona{flex:1 1 calc(50% - 8px);min-width:0}
+  .pgroup.run,.pgroup.read{flex:1 1 100%}
+  .band{flex-wrap:wrap}
+  .kv .kk{width:78px}
+  .who .flow{grid-template-columns:1fr}
+  .who .flow .arrow{padding-top:0}
+  .who .kv .kk{width:48px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-lock" viewBox="0 0 16 16"><path fill="currentColor" d="M5 7V5a3 3 0 1 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m3.5 8.5 3 3 6-7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m4 4 8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8 4.8V8l2.2 1.4"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 8h8"/></symbol>
+    <symbol id="i-people" viewBox="0 0 16 16"><path fill="currentColor" d="M5.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm5 .5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM1 13c0-2.2 2-3.8 4.5-3.8S10 10.800 10 13v.5H1V13Zm9.700.5V13c0-1.100-.3-2-.9-2.800.2 0 .5-.1.7-.1 2 0 3.500 1.200 3.500 3v.4h-3.300Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 16 16"><path fill="currentColor" d="M8 1.200 2.500 3.300v4.200c0 3.200 2.300 5.800 5.500 7.300 3.200-1.500 5.500-4.100 5.500-7.300V3.300L8 1.200Zm-.8 9.300L4.800 8.100l1.100-1.100 1.300 1.300 3-3 1.100 1.100-4.100 4.100Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>How spaces, channels and roles work together</h1>
+      <p class="sub">A sample layout built around Huntington's lines of business. Choose a role, select a space or channel, then try an action to see what that person can see and do.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="who-h">
+    <h2 id="who-h" class="lbl">1 · Choose a role</h2>
+    <div id="personas" class="personas"></div>
+  </section>
+
+  <div id="who" class="card who" aria-live="polite"></div>
+
+  <div class="main">
+    <section aria-labelledby="map-h">
+      <h2 id="map-h" class="lbl">2 · Select a space or channel</h2>
+      <div class="map" id="map"></div>
+      <div class="legend" aria-label="Access levels">
+        <span><span class="badge b3">Admin</span> manages and publishes</span>
+        <span><span class="badge b2">Editor</span> publishes in a channel</span>
+        <span><span class="badge b1">Reader</span> reads and reacts</span>
+        <span><span class="badge b0">No access</span> not in their navigation</span>
+        <span><span class="ap"><svg width="11" height="11"><use href="#i-clock"/></svg>Approval</span> a reviewer signs off first</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-labelledby="panel-h">
+      <h2 id="panel-h" class="lbl">3 · Try an action</h2>
+      <div id="node" class="card"></div>
+      <div id="actions" class="actions" role="group" aria-label="Actions to try"></div>
+      <div id="result" class="result idle" role="status" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <p class="foot">
+    <span>Sample structure to illustrate the model. Spaces, channels, groups and roles shown here are examples, not a final design.</span>
+    <span>Staffbase Essentials · proof of concept</span>
+  </p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- sample structure ---------- */
+  var SPACES = [
+    { id: 'ent', name: 'All Colleagues', audience: 'Every colleague', admin: 'Corporate Communications',
+      channels: [
+        { id: 'top', name: 'Top News', editors: 'Corporate Communications', approval: 'Corporate Communications' },
+        { id: 'benefits', name: 'Benefits & Open Enrollment', editors: 'HR Communications' },
+        { id: 'alerts', name: 'Alerts', editors: 'Corporate Communications' },
+        { id: 'events', name: 'Events & Town Halls', editors: 'Corporate Communications' }
+      ] },
+    { id: 'crb', name: 'Consumer & Regional Banking', audience: 'Group: Consumer & Regional Banking', admin: 'Segment communications lead',
+      channels: [
+        { id: 'branch', name: 'Branch Banking', editors: 'Branch Banking communications partner', approval: 'the space admin' },
+        { id: 'regional', name: 'Regional Banking', editors: 'Regional Banking communications partner' },
+        { id: 'wealth', name: 'Wealth Management', editors: 'Wealth communications partner' }
+      ] },
+    { id: 'com', name: 'Commercial Banking', audience: 'Group: Commercial Banking', admin: 'Segment communications lead',
+      channels: [
+        { id: 'mm', name: 'Middle Market', editors: 'Middle Market communications partner' },
+        { id: 'cre', name: 'Commercial Real Estate', editors: 'Real Estate communications partner' },
+        { id: 'cm', name: 'Capital Markets', editors: 'Capital Markets communications partner' }
+      ] },
+    { id: 'ops', name: 'Technology & Operations', audience: 'Group: Technology & Operations', admin: 'Function communications lead',
+      channels: [
+        { id: 'tech', name: 'Technology Updates', editors: 'Technology communications partner' },
+        { id: 'opsvc', name: 'Operations & Service', editors: 'Operations communications partner' },
+        { id: 'sec', name: 'Security Awareness', editors: 'Security communications partner' }
+      ] }
+  ];
+
+  var LEVEL = { none: 0, reader: 1, editor: 2, admin: 3 };
+  var LABEL = ['No access', 'Reader', 'Editor', 'Admin'];
+
+  var PERSONAS = [
+    { id: 'global', group: 'run', role: 'Global admin', who: 'Corporate Communications',
+      about: 'Decides the structure: which spaces exist, which groups belong to each, and how navigation is laid out. Can publish anywhere and sees analytics everywhere.',
+      scope: 'All spaces and channels', scopeShort: 'everything',
+      can: 'Create spaces, assign groups to them, set the navigation, publish anywhere, see analytics everywhere',
+      cannot: null,
+      spaces: { ent: 'admin', crb: 'admin', com: 'admin', ops: 'admin' }, channels: {},
+      pick: { space: 'ent', channel: 'top' } },
+    { id: 'spaceadmin', group: 'run', role: 'Space admin', who: 'Consumer & Regional Banking communications lead',
+      about: 'Runs one space end to end: its channels, pages, editors and analytics. Targets content to the groups assigned to the space, but cannot change that audience or act in other spaces.',
+      scope: 'One space: Consumer & Regional Banking', scopeShort: 'the Consumer & Regional Banking space',
+      can: 'Manage channels, pages and editors in the space, target content to the space\u2019s groups, see the space\u2019s analytics',
+      cannot: 'Change who sees the space, create spaces, act in other spaces',
+      spaces: { ent: 'reader', crb: 'admin' }, channels: {},
+      pick: { space: 'crb', channel: 'regional' } },
+    { id: 'editor', group: 'run', role: 'Channel editor', who: 'Branch Banking communications partner',
+      about: 'Writes and publishes in the channels they were given, and nowhere else. No access to channel settings, other channels or the space audience.',
+      scope: 'One channel: Branch Banking', scopeShort: 'the Branch Banking channel',
+      can: 'Write and publish in the assigned channel (with approval where required), see how those posts perform',
+      cannot: 'Change channel settings or editors, post in other channels, change audiences',
+      spaces: { ent: 'reader', crb: 'reader' }, channels: { branch: 'editor' },
+      pick: { space: 'crb', channel: 'branch' } },
+    { id: 'banker', group: 'read', role: 'Colleague', who: 'Branch banker, Cleveland',
+      about: 'Sees only the spaces and channels their groups were assigned. Reads, reacts and comments.',
+      attrs: [['Segment', 'Consumer & Regional Banking'], ['Location', 'Cleveland, OH'], ['Job level', 'Frontline'], ['Role', 'Banker']],
+      groups: ['All Colleagues', 'Consumer & Regional Banking'],
+      spaces: { ent: 'reader', crb: 'reader' }, channels: {},
+      pick: { space: 'crb', channel: 'branch' } },
+    { id: 'rm', group: 'read', role: 'Colleague', who: 'Relationship manager, Charlotte',
+      about: 'Sees only the spaces and channels their groups were assigned. Reads, reacts and comments.',
+      attrs: [['Segment', 'Commercial Banking'], ['Location', 'Charlotte, NC'], ['Job level', 'Senior'], ['Role', 'Relationship manager']],
+      groups: ['All Colleagues', 'Commercial Banking'],
+      spaces: { ent: 'reader', com: 'reader' }, channels: {},
+      pick: { space: 'com', channel: 'mm' } },
+    { id: 'tech', group: 'read', role: 'Colleague', who: 'Business analyst, Columbus',
+      about: 'Sees only the spaces and channels their groups were assigned. Reads, reacts and comments.',
+      attrs: [['Segment', 'Technology & Operations'], ['Location', 'Columbus, OH'], ['Job level', 'Analyst'], ['Role', 'Business analyst']],
+      groups: ['All Colleagues', 'Technology & Operations'],
+      spaces: { ent: 'reader', ops: 'reader' }, channels: {},
+      pick: { space: 'ops', channel: 'tech' } }
+  ];
+
+  /* ---------- helpers ---------- */
+  function $(s, el) { return (el || document).querySelector(s); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag), i, k, kids = Array.prototype.slice.call(arguments, 2);
+    attrs = attrs || {};
+    for (k in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+      var v = attrs[k];
+      if (k === 'class') e.className = v;
+      else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, '');
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    (function add(list) {
+      for (i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c == null || c === false) continue;
+        if (Array.isArray(c)) add(c);
+        else e.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+      }
+    })(kids);
+    return e;
+  }
+  function icon(name, size) {
+    var s = size || 14;
+    var wrap = document.createElement('span');
+    wrap.style.display = 'inline-flex';
+    wrap.innerHTML = '<svg width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
+    return wrap;
+  }
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+
+  function spaceLevel(p, s) { return LEVEL[p.spaces[s.id] || 'none']; }
+  function channelLevel(p, s, c) {
+    var sl = spaceLevel(p, s);
+    if (sl === 0) return 0;
+    if (sl === 3) return 3;
+    var o = p.channels[c.id] ? LEVEL[p.channels[c.id]] : 0;
+    return Math.max(sl, o);
+  }
+  function badge(level) { return h('span', { class: 'badge b' + level }, level === 0 ? [icon('lock', 10), 'No access'] : LABEL[level]); }
+
+  /* ---------- actions ---------- */
+  function res(state, title, body, extra) { return { state: state, title: title, body: body, extra: extra || null }; }
+
+  var ACTIONS = [
+    { id: 'read', label: 'Read this channel', needs: 'channel', run: function (p, x) {
+      var l = channelLevel(p, x.space, x.channel);
+      if (l >= 1) return res('ok', 'Allowed', 'The ' + x.space.name + ' space is assigned to this person’s groups, so ' + x.channel.name + ' is in their navigation.');
+      return res('no', 'Not visible', 'This person’s groups are not assigned to the ' + x.space.name + ' space, so it never appears in their navigation or search.');
+    } },
+    { id: 'publish', label: 'Publish a post here', needs: 'channel', run: function (p, x) {
+      var l = channelLevel(p, x.space, x.channel), c = x.channel;
+      if (l === 3) {
+        if (p.id === 'global' && c.approval === 'Corporate Communications') return res('ok', 'Published', c.name + ' needs approval from ' + c.approval + '. That is this role, so the post goes live right away.', 'seen');
+        if (p.id === 'spaceadmin' && c.approval === 'the space admin') return res('ok', 'Published', 'Goes live right away. As space admin this role also approves the posts that Branch Banking editors submit.', 'seen');
+        return res('ok', 'Published', 'Admins publish without approval. The post goes live right away to everyone assigned to ' + x.space.name + '.', 'seen');
+      }
+      if (l === 2) {
+        if (c.approval) return res('pending', 'Sent for approval', 'Editors write; ' + c.approval + ' reviews first. Nothing goes live until it is approved.', 'held');
+        return res('ok', 'Published', 'Goes live right away to everyone assigned to ' + x.space.name + '.', 'seen');
+      }
+      if (l === 1) {
+        if (p.id === 'editor' && x.space.id === 'crb') return res('no', 'Blocked', 'This role edits Branch Banking only. Each channel has its own editors, added by a space admin.');
+        if (p.id === 'spaceadmin' || p.id === 'editor') return res('no', 'Blocked', 'Rights stop at ' + p.scopeShort + '. ' + x.space.name + ' is run by its own people.');
+        return res('no', 'Blocked', 'Colleagues read and react. Editors are added one channel at a time by a space admin or a global admin.');
+      }
+      return res('no', 'Blocked', 'This person cannot see the ' + x.space.name + ' space, so they cannot post in it.');
+    } },
+    { id: 'addeditor', label: 'Add a channel editor', needs: 'channel', run: function (p, x) {
+      var l = channelLevel(p, x.space, x.channel);
+      if (l === 3) return res('ok', 'Allowed', 'Admins choose who edits a channel. The new editor gets this channel only, nothing else in the space.');
+      if (l === 2) return res('no', 'Blocked', 'Editors publish; they do not manage who else can. That sits with the space admin.');
+      return res('no', 'Blocked', 'Only admins manage editors.');
+    } },
+    { id: 'newchannel', label: 'Create a channel in this space', needs: 'space', run: function (p, x) {
+      var l = spaceLevel(p, x.space);
+      if (l === 3) return res('ok', 'Allowed', 'Admins add channels and pages inside their space. New channels inherit the space audience automatically.');
+      if (p.id === 'spaceadmin') return res('no', 'Blocked', 'Admin rights end at the edge of the Consumer & Regional Banking space.');
+      return res('no', 'Blocked', 'Channels and pages are created by admins.');
+    } },
+    { id: 'audience', label: 'Change which groups see this space', needs: 'space', run: function (p, x) {
+      if (p.id === 'global') return res('ok', 'Allowed', 'Global admins assign groups to spaces. Audiences stay consistent across Huntington and local teams cannot widen or narrow their own.');
+      return res('no', 'Blocked', 'Who sees a space is set centrally by global admins. Space admins target content within the groups assigned to their space.');
+    } },
+    { id: 'newspace', label: 'Set up a new space', needs: 'none', run: function (p) {
+      if (p.id === 'global') return res('ok', 'Allowed', 'Spaces and navigation stay with global admins, so the overall structure stays consistent.');
+      return res('no', 'Blocked', 'New spaces are set up centrally by global admins.');
+    } },
+    { id: 'analytics', label: 'See reach and engagement', needs: 'node', run: function (p, x) {
+      var l = x.channel ? channelLevel(p, x.space, x.channel) : spaceLevel(p, x.space);
+      if (l === 3) return res('ok', 'Allowed', p.id === 'global' ? 'Reach and engagement across every space.' : 'Reach and engagement for everything in ' + x.space.name + '.');
+      if (l === 2) return res('ok', 'Allowed', 'Editors see how the posts they publish in ' + x.channel.name + ' perform.');
+      return res('no', 'Blocked', l === 1 ? 'Analytics are limited to admins, and to editors for the channels they publish in.' : 'This person cannot see this space.');
+    } }
+  ];
+
+  /* ---------- state ---------- */
+  var state = { persona: 'global', space: 'ent', channel: 'top', action: null, pulse: null, focusKey: null };
+  var seenTimer = null;
+
+  function persona() { return byId(PERSONAS, state.persona); }
+  function ctx() {
+    var s = byId(SPACES, state.space);
+    return { space: s, channel: state.channel ? byId(s.channels, state.channel) : null };
+  }
+  function needsMet(a, x) {
+    if (a.needs === 'channel') return !!x.channel;
+    return true;
+  }
+
+  function choosePersona(id) {
+    var p = byId(PERSONAS, id);
+    state.persona = id;
+    state.space = p.pick.space;
+    state.channel = p.pick.channel;
+    state.action = null;
+    state.pulse = null;
+    state.focusKey = 'pe:' + id;
+    render();
+  }
+  function select(spaceId, channelId, key) {
+    state.space = spaceId;
+    state.channel = channelId;
+    state.pulse = null;
+    if (!channelId && state.action && byId(ACTIONS, state.action).needs === 'channel') state.action = null;
+    state.focusKey = key;
+    render();
+  }
+  function chooseAction(id) {
+    state.action = state.action === id ? null : id;
+    state.focusKey = 'ac:' + id;
+    var a = byId(ACTIONS, id), x = ctx();
+    state.pulse = null;
+    if (state.action === 'publish' && x.channel) {
+      var r = a.run(persona(), x);
+      if (r.state !== 'no') state.pulse = 'ch:' + x.channel.id;
+    }
+    render();
+  }
+
+  /* ---------- render ---------- */
+  function renderPersonas() {
+    var box = $('#personas');
+    box.replaceChildren();
+    function group(name, cls, list) {
+      var g = h('div', { class: 'pgroup ' + cls, role: 'group', 'aria-label': name }, h('span', { class: 'gname' }, name));
+      list.forEach(function (p) {
+        g.appendChild(h('button', {
+          type: 'button', class: 'persona', 'data-key': 'pe:' + p.id,
+          'aria-pressed': String(state.persona === p.id),
+          onclick: function () { choosePersona(p.id); }
+        }, h('span', { class: 'r' }, p.role), h('span', { class: 'w' }, p.who)));
+      });
+      return g;
+    }
+    box.appendChild(group('Admins and editors', 'run', PERSONAS.filter(function (p) { return p.group === 'run'; })));
+    box.appendChild(group('Colleagues', 'read', PERSONAS.filter(function (p) { return p.group === 'read'; })));
+  }
+
+  function renderMap() {
+    var p = persona(), map = $('#map');
+    map.replaceChildren();
+
+    var isGlobal = p.id === 'global';
+    map.appendChild(h('div', { class: 'band lvl' + (isGlobal ? 3 : 0) },
+      h('span', { class: 'grow' },
+        h('div', { class: 't' }, 'Global content & navigation'),
+        h('div', { class: 'd' }, 'Corporate Communications decides the structure, the navigation, which spaces exist and which groups see them.')),
+      isGlobal ? badge(3) : h('span', { class: 'badge b0' }, 'Managed centrally')));
+
+    var grid = h('div', { class: 'spaces' });
+    SPACES.forEach(function (s) {
+      var sl = spaceLevel(p, s);
+      var selSpace = state.space === s.id && !state.channel;
+      var card = h('div', { class: 'space' + (s.id === 'ent' ? ' ent' : '') + ' lvl' + sl + (selSpace ? ' sel' : '') });
+      card.appendChild(h('button', {
+        type: 'button', class: 'pill' + (selSpace ? ' sel' : ''), 'data-key': 'sp:' + s.id,
+        'aria-pressed': String(selSpace),
+        'aria-label': s.name + ' space. Access: ' + LABEL[sl] + '.',
+        onclick: function () { select(s.id, null, 'sp:' + s.id); }
+      }, h('span', null, s.name), badge(sl)));
+
+      card.appendChild(h('div', { class: 'meta' },
+        h('div', null, icon('people', 13), h('span', null, 'Audience: ' + s.audience.replace(/^Group: /, '') + (s.audience.indexOf('Group') === 0 ? ' group' : ''))),
+        h('div', null, icon('shield', 13), h('span', null, 'Space admin: ' + s.admin))));
+
+      var list = h('div', { class: 'chans' });
+      s.channels.forEach(function (c) {
+        var l = channelLevel(p, s, c);
+        var isSel = state.space === s.id && state.channel === c.id;
+        var pulse = state.pulse === 'ch:' + c.id;
+        list.appendChild(h('button', {
+          type: 'button', class: 'chan lvl' + l + (isSel ? ' sel' : '') + (pulse ? ' pulse' : ''), 'data-key': 'ch:' + c.id,
+          'aria-pressed': String(isSel),
+          'aria-label': c.name + ' channel in ' + s.name + '. Access: ' + LABEL[l] + (c.approval ? '. Posts need approval.' : '.'),
+          onclick: function () { select(s.id, c.id, 'ch:' + c.id); }
+        }, h('span', { class: 'nm' }, c.name),
+           c.approval ? h('span', { class: 'ap', title: 'Posts are approved before they go live' }, icon('clock', 10), 'Approval') : null,
+           badge(l)));
+      });
+      card.appendChild(list);
+      grid.appendChild(card);
+    });
+    map.appendChild(grid);
+  }
+
+  function renderWho() {
+    var p = persona(), box = $('#who');
+    box.replaceChildren();
+    box.appendChild(h('div', null,
+      h('div', { class: 'k' }, 'Selected role'),
+      h('h3', null, p.role + ' \u00b7 ' + p.who),
+      h('p', null, p.about)));
+    if (p.attrs) {
+      var attrs = h('div', { class: 'row' });
+      p.attrs.forEach(function (a) { attrs.appendChild(h('span', { class: 'chip' }, h('small', null, a[0] + ': '), a[1])); });
+      var groups = h('div', { class: 'row' });
+      p.groups.forEach(function (g) { groups.appendChild(h('span', { class: 'chip' }, g)); });
+      var spaces = h('div', { class: 'row' });
+      SPACES.filter(function (s) { return spaceLevel(p, s) > 0; }).forEach(function (s) { spaces.appendChild(h('span', { class: 'chip' }, s.name)); });
+      box.appendChild(h('div', { class: 'flow' },
+        h('div', null, h('div', { class: 'k' }, 'Profile attributes'), attrs),
+        h('div', { class: 'arrow', 'aria-label': 'decide' }, '\u2192'),
+        h('div', null, h('div', { class: 'k' }, 'Groups'), groups),
+        h('div', { class: 'arrow', 'aria-label': 'decide' }, '\u2192'),
+        h('div', null, h('div', { class: 'k' }, 'Spaces in their navigation'), spaces)));
+    } else {
+      var kv = h('dl', { class: 'kv' });
+      function row(k, v) { kv.appendChild(h('div', null, h('dt', { class: 'kk' }, k), h('dd', { class: 'vv', style: 'margin:0' }, v))); }
+      row('Scope', p.scope);
+      row('Can', p.can);
+      if (p.cannot) row('Can\u2019t', p.cannot);
+      box.appendChild(kv);
+    }
+  }
+
+  function renderNode() {
+    var p = persona(), x = ctx(), box = $('#node');
+    box.replaceChildren();
+    var level = x.channel ? channelLevel(p, x.space, x.channel) : spaceLevel(p, x.space);
+    box.appendChild(h('div', { class: 'k' }, x.channel ? 'Selected channel' : 'Selected space'));
+    box.appendChild(h('h3', null, x.channel ? x.channel.name : x.space.name));
+    var kv = h('dl', { class: 'kv' });
+    function row(k, v) { kv.appendChild(h('div', null, h('dt', null, k), h('dd', { class: 'vv', style: 'margin:0' }, v))); }
+    if (x.channel) {
+      row('Lives in', x.space.name + ' space');
+      row('Editors', x.channel.editors);
+      row('Approval', x.channel.approval ? 'Yes, by ' + x.channel.approval : 'No, editors publish directly');
+      row('Audience', 'Inherited from the space: ' + x.space.audience.replace(/^Group: /, ''));
+    } else {
+      row('Audience', x.space.audience);
+      row('Space admin', x.space.admin);
+      row('Channels', x.space.channels.map(function (c) { return c.name; }).join(', '));
+    }
+    row('Their access', '');
+    kv.lastChild.querySelector('.vv').appendChild(badge(level));
+    box.appendChild(kv);
+  }
+
+  function renderActions() {
+    var p = persona(), x = ctx(), box = $('#actions');
+    box.replaceChildren();
+    ACTIONS.forEach(function (a) {
+      var met = needsMet(a, x);
+      var r = met ? a.run(p, x) : null;
+      var st = !met ? 'na' : r.state;
+      var ic = st === 'ok' ? 'check' : st === 'no' ? 'x' : st === 'pending' ? 'clock' : 'dash';
+      var label = a.label;
+      var btn = h('button', {
+        type: 'button', class: 'act', 'data-key': 'ac:' + a.id,
+        'aria-pressed': String(state.action === a.id),
+        disabled: !met,
+        title: met ? '' : 'Select a channel first',
+        onclick: function () { chooseAction(a.id); }
+      }, h('span', { class: 'st ' + st, 'aria-hidden': 'true' }, icon(ic, 13)),
+         h('span', { class: 'lb' }, label),
+         h('span', { class: 'sr', style: 'position:absolute;left:-9999px' }, !met ? 'Select a channel first' : st === 'ok' ? 'Allowed' : st === 'pending' ? 'Needs approval' : 'Not allowed'));
+      box.appendChild(btn);
+    });
+  }
+
+  function renderResult() {
+    var p = persona(), x = ctx(), box = $('#result');
+    box.replaceChildren();
+    var a = state.action ? byId(ACTIONS, state.action) : null;
+    if (!a) {
+      box.className = 'result idle';
+      box.appendChild(document.createTextNode('Pick an action above to see whether this role can do it, and why.'));
+      return;
+    }
+    if (!needsMet(a, x)) {
+      box.className = 'result idle';
+      box.appendChild(document.createTextNode('Select a channel in the map first.'));
+      return;
+    }
+    var r = a.run(p, x);
+    box.className = 'result ' + r.state;
+    box.appendChild(h('b', null, a.label + ': ' + r.title));
+    box.appendChild(document.createTextNode(r.body));
+    if (r.extra === 'seen' || r.extra === 'held') {
+      var colleagues = PERSONAS.filter(function (q) { return q.group === 'read'; });
+      var wrap = h('div', { class: 'seen' }, h('div', { class: 'cap' }, r.extra === 'held' ? 'Who sees it once approved' : 'Who sees it'));
+      colleagues.forEach(function (q) {
+        var sees = channelLevel(q, x.space, x.channel) >= 1;
+        wrap.appendChild(h('span', { class: 'chip' + (sees ? '' : ' off') }, (sees ? '✓ ' : '– ') + q.who));
+      });
+      box.appendChild(wrap);
+    }
+  }
+
+  function render() {
+    renderPersonas();
+    renderMap();
+    renderWho();
+    renderNode();
+    renderActions();
+    renderResult();
+    if (state.focusKey) {
+      var el = document.querySelector('[data-key="' + state.focusKey + '"]');
+      if (el && !el.disabled) el.focus({ preventScroll: true });
+    }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
