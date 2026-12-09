@@ -145,47 +145,88 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
 .who .kv .kk{width:48px}
 .foot{margin-top:14px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
-/* focus guide: a soft tint over the steps you are not on */
-:root{--wash:232,242,238;--tint-up:.75;--tint-done:.4}
+/* focus guide: one step open at a time. Later steps stay folded and tinted until you get to them,
+   earlier steps fold into a one-line summary. The Focus guide switch shows everything at once. */
+:root{--wash:232,242,238;--tint-up:.7;--tint-done:.3;--bleed:12px}
+.wrap{min-height:100vh;display:flex;flex-direction:column;padding-bottom:10px}
+.wrap > *{flex:none}
 .head{display:block;margin-bottom:12px}
-.wrap{padding-bottom:10px}
-.band{margin-bottom:16px}
-.who{margin-bottom:14px}
-.foot{margin-top:10px}
+.foot{margin-top:auto;padding-top:12px}
 .sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:8px}
 .sub{margin:0;max-width:none}
-.guide{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
-.stepper{display:flex;gap:6px;flex-wrap:wrap}
-.stp{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 13px 4px 5px;font-weight:700;font-size:12px;color:var(--teal);transition:background .2s,border-color .2s,color .2s}
-.stp:hover{border-color:var(--green)}
-.stp b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mint);color:var(--teal);font-size:11px;line-height:1}
-.stp.done b{background:var(--green);color:#fff;font-size:0}
-.stp.done b::before{content:"\2713";font-size:11px}
-.stp[aria-current="step"]{background:var(--teal);border-color:var(--teal);color:#fff}
-.stp[aria-current="step"] b{background:#fff;color:var(--teal)}
 .tog{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px 4px 8px;font-weight:700;font-size:12px;color:var(--teal)}
 .tog:hover{border-color:var(--green)}
 .tog .sw{flex:none;width:28px;height:16px;border-radius:999px;background:#c3cecb;position:relative;transition:background .2s}
 .tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
 .tog[aria-pressed="true"] .sw{background:var(--green)}
 .tog[aria-pressed="true"] .sw::after{transform:translateX(12px)}
+
 .r{position:relative}
-.r::after{content:"";position:absolute;inset:-8px;border-radius:18px;background:rgba(var(--wash),.62);pointer-events:none;opacity:0;transition:opacity .28s ease;z-index:5}
+#r1{margin-bottom:14px}
+#who{margin-bottom:0}
+.sh{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:0 0 10px;min-height:32px}
+.sh{scroll-margin:8px}
+.sh .lbl{margin:0}
+.lbl:focus{outline:none}
+.lbl:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+.num{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--teal);font-size:12px;font-weight:800;line-height:1;transition:background .2s,color .2s}
+.r.r-active .num{background:var(--teal);color:#fff}
+.r.t-done .num{background:var(--green);color:#fff;font-size:0}
+.r.t-done .num::before{content:"\2713";font-size:12px}
+.r.t-up .num{background:#e3e8e6;color:#6b7a77}
+.hint{display:none;margin-left:8px;text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;color:var(--muted)}
+.r.r-active .hint{display:inline}
+.sum{display:none;order:0;flex:1 1 220px;min-width:0;font-size:13px;line-height:1.35;color:var(--ink)}
+.sum .sl{color:var(--muted)}
+.sum .badge{margin-left:6px;vertical-align:1px}
+.lockmsg{display:none;order:1;margin-left:auto;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.chg,.nxt{display:none;order:1;align-items:center;gap:6px;border-radius:999px;font-weight:700;font-size:12.5px;line-height:1.2;white-space:nowrap;margin-left:auto}
+.chg{background:#fff;border:1.5px solid var(--line);color:var(--teal);padding:5px 12px}
+.chg:hover{border-color:var(--green)}
+.nxt{background:var(--teal);border:1.5px solid var(--teal);color:#fff;padding:7px 14px;gap:0}
+.nxt .ar{margin-left:7px}
+.nxt:hover{background:var(--green);border-color:var(--green)}
+#r3 .nxt{display:none!important}
+
+/* the fold: the body slides shut, then leaves the tab order */
+.rb{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s ease}
+.rbi{position:relative;min-height:0;overflow:hidden;padding:var(--bleed);margin:calc(var(--bleed) * -1)}
+#r3 .rbi{display:grid;gap:12px}
+.r.is-closed .rb{grid-template-rows:0fr}
+.r.is-closed .rbi{visibility:hidden;transition:visibility 0s linear .33s}
+
+/* folded steps become bars */
+.r.is-closed .sh{margin:0;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--mint2);min-height:46px}
+.r.t-up .sh{background:#fff;border-style:dashed}
+.r.t-done .sh{cursor:pointer}
+.r.t-done .sum{display:block}
+.r.t-done .chg{display:inline-flex}
+.r.t-up .lockmsg{display:inline-flex}
+.r.r-active .nxt{display:inline-flex}
+#r2.r-active .sum{display:block}
+
+/* the tint: stronger on steps you have not reached, light on the ones you have done */
+.r::after{content:"";position:absolute;inset:0;border-radius:12px;background:rgba(var(--wash),.62);pointer-events:none;opacity:0;transition:opacity .28s ease;z-index:5}
 .r.t-up::after{opacity:var(--tint-up)}
 .r.t-done::after{opacity:var(--tint-done)}
 @media (hover:hover){.r.t-up:hover::after,.r.t-done:hover::after{opacity:.1}}
-.hint{display:none;margin-left:8px;text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;color:var(--muted)}
-.r.r-active .hint{display:inline}
-.r.r-active .lbl::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--mint);margin-right:10px;vertical-align:1px}
+
+/* one column while guided, so the open step has the room */
+body:not(.guide-off) .main{grid-template-columns:1fr;gap:12px}
+body:not(.guide-off) #r3 .rbi{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"node actions" "result actions";align-items:start}
+body:not(.guide-off) #node{grid-area:node}
+body:not(.guide-off) #actions{grid-area:actions}
+body:not(.guide-off) #result{grid-area:result}
+
+/* guide off: everything open at once, as a plain overview */
 body.guide-off .r::after{display:none}
-body.guide-off .hint{display:none!important}
-body.guide-off .r .lbl::before{display:none}
-body.guide-off .stepper{display:none}
+body.guide-off .hint,body.guide-off .sum,body.guide-off .chg,body.guide-off .nxt,body.guide-off .lockmsg{display:none!important}
 
 /* tablet and phone */
 @media (max-width:900px){
   .main{grid-template-columns:1fr}
   .who{grid-template-columns:1fr}
+  body:not(.guide-off) #r3 .rbi{grid-template-columns:1fr;grid-template-areas:"node" "actions" "result"}
 }
 @media (max-width:640px){
   .wrap{padding:14px 12px 12px}
@@ -199,13 +240,12 @@ body.guide-off .stepper{display:none}
   .who .flow{grid-template-columns:1fr}
   .who .flow .arrow{padding-top:0}
   .who .kv .kk{width:48px}
-  /* focus guide on phones: one compact row, only the current step keeps its label */
-  .guide{width:100%;flex-wrap:nowrap;justify-content:space-between}
-  .stepper{flex-wrap:nowrap}
-  .stp{position:relative}
-  .stp:not([aria-current="step"]){padding:4px 5px}
-  .stp:not([aria-current="step"]) .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .tog{padding:4px 10px 4px 7px}
+  /* focus guide on phones: summaries and buttons take their own full-width row */
+  .sh{gap:6px 10px}
+  .sh .lbl{flex:1 1 0;min-width:0}
+  .sum{order:2;flex-basis:100%}
+  .nxt{order:3;width:100%;justify-content:center;margin-left:0}
+  .nx-sub{display:none}
 }
 </style>
 </head>
@@ -227,46 +267,65 @@ body.guide-off .stepper{display:none}
     <h1>How spaces, channels and roles work together</h1>
     <div class="sub-row">
       <p class="sub">A sample layout built around Huntington's lines of business.</p>
-      <div class="guide" id="guide">
-        <div class="stepper" id="stepper" role="group" aria-label="Steps"></div>
-        <button type="button" class="tog" id="tog" aria-pressed="true" title="Softly tints the steps you are not on. Turn off to see everything at full strength."><span class="sw" aria-hidden="true"></span>Focus guide</button>
-      </div>
+      <button type="button" class="tog" id="tog" aria-pressed="true" title="Opens one step at a time and softly tints the rest. Turn off to see everything at once."><span class="sw" aria-hidden="true"></span>Focus guide</button>
     </div>
   </header>
 
-  <div class="r" id="r1">
-    <section aria-labelledby="who-h">
-      <h2 id="who-h" class="lbl">1 · Choose a role<span class="hint">Start here. Pick who is using Essentials.</span></h2>
+  <section class="r" id="r1" aria-labelledby="who-h">
+    <div class="sh">
+      <span class="num" aria-hidden="true">1</span>
+      <h2 id="who-h" class="lbl" tabindex="-1">Choose a role<span class="hint">Start here. Pick who is using Essentials.</span></h2>
+      <span class="sum" id="sum1"></span>
+      <button type="button" class="chg" aria-controls="rb1" aria-expanded="false" aria-label="Change role">Change</button>
+      <button type="button" class="nxt">Next<span class="nx-sub">: choose a space or channel</span><span class="ar" aria-hidden="true">&rarr;</span></button>
+    </div>
+    <div class="rb" id="rb1"><div class="rbi">
       <div id="personas" class="personas"></div>
-    </section>
-
-    <div id="who" class="card who" aria-live="polite"></div>
-  </div>
+      <div id="who" class="card who" aria-live="polite"></div>
+    </div></div>
+  </section>
 
   <div class="main">
-    <section aria-labelledby="map-h" class="r" id="r2">
-      <h2 id="map-h" class="lbl">2 · Select a space or channel<span class="hint">Click one to see this role’s access.</span></h2>
-      <div class="map" id="map"></div>
-      <div class="legend" aria-label="Access levels">
-        <span><span class="badge b3">Admin</span> manages and publishes</span>
-        <span><span class="badge b2">Editor</span> publishes in a channel</span>
-        <span><span class="badge b1">Reader</span> reads and reacts</span>
-        <span><span class="badge b0">No access</span> not in their navigation</span>
-        <span><span class="ap"><svg width="11" height="11"><use href="#i-clock"/></svg>Approval</span> a reviewer signs off first</span>
+    <section class="r" id="r2" aria-labelledby="map-h">
+      <div class="sh">
+        <span class="num" aria-hidden="true">2</span>
+        <h2 id="map-h" class="lbl" tabindex="-1">Select a space or channel<span class="hint">Click one to see this role&rsquo;s access.</span></h2>
+        <span class="lockmsg"><svg width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>Opens after step 1</span>
+        <span class="sum" id="sum2"></span>
+        <button type="button" class="chg" aria-controls="rb2" aria-expanded="false" aria-label="Change space or channel">Change</button>
+        <button type="button" class="nxt">Next<span class="nx-sub">: try an action</span><span class="ar" aria-hidden="true">&rarr;</span></button>
       </div>
+      <div class="rb" id="rb2"><div class="rbi">
+        <div class="map" id="map"></div>
+        <div class="legend" aria-label="Access levels">
+          <span><span class="badge b3">Admin</span> manages and publishes</span>
+          <span><span class="badge b2">Editor</span> publishes in a channel</span>
+          <span><span class="badge b1">Reader</span> reads and reacts</span>
+          <span><span class="badge b0">No access</span> not in their navigation</span>
+          <span><span class="ap"><svg width="11" height="11"><use href="#i-clock"/></svg>Approval</span> a reviewer signs off first</span>
+        </div>
+      </div></div>
     </section>
 
-    <aside class="panel r" id="r3" aria-labelledby="panel-h">
-      <h2 id="panel-h" class="lbl">3 · Try an action<span class="hint">Allowed or not, and why.</span></h2>
-      <div id="node" class="card"></div>
-      <div id="actions" class="actions" role="group" aria-label="Actions to try"></div>
-      <div id="result" class="result idle" role="status" aria-live="polite"></div>
-    </aside>
+    <section class="r" id="r3" aria-labelledby="panel-h">
+      <div class="sh">
+        <span class="num" aria-hidden="true">3</span>
+        <h2 id="panel-h" class="lbl" tabindex="-1">Try an action<span class="hint">Allowed or not, and why.</span></h2>
+        <span class="lockmsg"><svg width="12" height="12" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>Opens after step 2</span>
+        <span class="sum" id="sum3"></span>
+        <button type="button" class="chg" aria-controls="rb3" aria-expanded="false" aria-label="Change action">Change</button>
+      </div>
+      <div class="rb" id="rb3"><div class="rbi">
+        <div id="node" class="card"></div>
+        <div id="actions" class="actions" role="group" aria-label="Actions to try"></div>
+        <div id="result" class="result idle" role="status" aria-live="polite"></div>
+      </div></div>
+    </section>
   </div>
 
   <p class="foot">
     <span>Sample structure to illustrate the model. Spaces, channels, groups and roles shown here are examples, not a final design.</span>
-    <span>Staffbase Essentials · proof of concept</span>
+    <span>Staffbase Essentials &middot; proof of concept</span>
   </p>
 </div>
 
@@ -446,58 +505,69 @@ body.guide-off .stepper{display:none}
   ];
 
   /* ---------- state ---------- */
-  var state = { persona: 'global', space: 'ent', channel: 'top', action: null, pulse: null, focusKey: null, step: 1 };
+  var state = { persona: 'global', space: 'ent', channel: 'top', action: null, pulse: null, focusKey: null, step: 1, reached: 1 };
   var seenTimer = null;
 
   /* ---------- focus guide ----------
-     Tints the steps you are not on. The tint moves on its own: choosing a role moves it to the
-     map, choosing a space or channel moves it to the actions. Add ?focus=off to start with it off. */
-  var STEPS = ['Choose a role', 'Select a space or channel', 'Try an action'];
+     One step is open at a time. Later steps stay folded (and tinted) until you reach them with Next;
+     earlier steps fold into a one-line summary with a Change button. The Focus guide switch opens
+     everything at once. Add ?focus=off to start with it off. */
   var guideOn = !/[?&]focus=off(&|$)/.test(location.search);
-  var stepBtns = [], tog = null, programmatic = false, usingKeys = false;
+  var tog = null;
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function applyFocus() {
     document.body.classList.toggle('guide-off', !guideOn);
     for (var n = 1; n <= 3; n++) {
-      var r = document.getElementById('r' + n), b = stepBtns[n - 1];
-      r.classList.toggle('r-active', n === state.step);
-      r.classList.toggle('t-done', n < state.step);
-      r.classList.toggle('t-up', n > state.step);
-      b.classList.toggle('done', n < state.step);
-      if (n === state.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      var r = document.getElementById('r' + n), body = r.querySelector('.rbi');
+      var open = !guideOn || n === state.step, seen = n <= state.reached;
+      r.classList.toggle('r-active', guideOn && open);
+      r.classList.toggle('is-closed', guideOn && !open);
+      r.classList.toggle('t-done', guideOn && !open && seen);
+      r.classList.toggle('t-up', guideOn && !open && !seen);
+      if (open) body.removeAttribute('inert'); else body.setAttribute('inert', '');
     }
     tog.setAttribute('aria-pressed', String(guideOn));
   }
-  function setStep(n, scroll) {
+  function setStep(n, user) {
+    if (n < 1 || n > 3 || n > state.reached) return;
     state.step = n;
     applyFocus();
-    if (scroll) {
-      var r = document.getElementById('r' + n);
-      if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
-    }
+    if (!user) return;
+    var r = document.getElementById('r' + n);
+    r.querySelector('h2').focus({ preventScroll: true });
+    /* wait for the fold to finish, then nudge the step's title into view only if it is cut off */
+    var head = r.querySelector('.sh');
+    setTimeout(function () { head.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); }, reduceMotion ? 0 : 340);
+  }
+  function goNext() {
+    if (state.step >= 3) return;
+    state.reached = Math.max(state.reached, state.step + 1);
+    setStep(state.step + 1, true);
   }
   function initFocusGuide() {
-    var bar = document.getElementById('stepper');
-    STEPS.forEach(function (label, i) {
-      var b = h('button', { type: 'button', class: 'stp', onclick: function () { setStep(i + 1, true); } },
-        h('b', null, String(i + 1)), h('span', { class: 'lb' }, label));
-      stepBtns.push(b);
-      bar.appendChild(b);
-    });
     tog = document.getElementById('tog');
     tog.addEventListener('click', function () { guideOn = !guideOn; applyFocus(); });
-    /* keyboard and blank-area clicks wake a region; clicks on controls advance the step themselves */
-    document.addEventListener('keydown', function (e) { if (e.key === 'Tab') usingKeys = true; });
-    document.addEventListener('pointerdown', function () { usingKeys = false; }, true);
     [1, 2, 3].forEach(function (n) {
-      var r = document.getElementById('r' + n);
-      r.addEventListener('pointerdown', function (e) {
-        if (e.target.closest && e.target.closest('button')) return;
-        setStep(n);
+      var r = document.getElementById('r' + n), nxt = r.querySelector('.nxt');
+      if (nxt) nxt.addEventListener('click', goNext);
+      r.querySelector('.chg').addEventListener('click', function () { setStep(n, true); });
+      /* a folded step you have already done can be opened by clicking anywhere on its bar */
+      r.querySelector('.sh').addEventListener('click', function (e) {
+        if (r.classList.contains('t-done') && !(e.target.closest && e.target.closest('button'))) setStep(n, true);
       });
-      r.addEventListener('focusin', function () { if (!programmatic && usingKeys) setStep(n); });
     });
+  }
+
+  function renderSummaries() {
+    var p = persona(), x = ctx(), a = state.action ? byId(ACTIONS, state.action) : null;
+    function sl(t) { return h('span', { class: 'sl' }, t); }
+    $('#sum1').replaceChildren(sl('Role: '), h('b', null, p.role), ' · ' + p.who);
+    var level = x.channel ? channelLevel(p, x.space, x.channel) : spaceLevel(p, x.space);
+    $('#sum2').replaceChildren(sl('Selected: '), h('b', null, x.channel ? x.channel.name : x.space.name),
+      x.channel ? ' channel in ' + x.space.name : ' space', badge(level));
+    if (a && needsMet(a, x)) $('#sum3').replaceChildren(sl('Last tried: '), h('b', null, a.label), ' · ' + a.run(p, x).title);
+    else $('#sum3').replaceChildren(sl('Action: '), 'none tried yet');
   }
 
   function persona() { return byId(PERSONAS, state.persona); }
@@ -512,19 +582,18 @@ body.guide-off .stepper{display:none}
 
   function choosePersona(id) {
     var p = byId(PERSONAS, id);
+    if (state.persona !== id) state.reached = 1;
     state.persona = id;
     state.space = p.pick.space;
     state.channel = p.pick.channel;
     state.action = null;
     state.pulse = null;
     state.focusKey = 'pe:' + id;
-    state.step = 2;
     render();
   }
   function select(spaceId, channelId, key) {
     state.space = spaceId;
     state.channel = channelId;
-    state.step = 3;
     state.pulse = null;
     if (!channelId && state.action && byId(ACTIONS, state.action).needs === 'channel') state.action = null;
     state.focusKey = key;
@@ -532,7 +601,6 @@ body.guide-off .stepper{display:none}
   }
   function chooseAction(id) {
     state.action = state.action === id ? null : id;
-    state.step = 3;
     state.focusKey = 'ac:' + id;
     var a = byId(ACTIONS, id), x = ctx();
     state.pulse = null;
@@ -720,10 +788,11 @@ body.guide-off .stepper{display:none}
     renderNode();
     renderActions();
     renderResult();
+    renderSummaries();
     applyFocus();
     if (state.focusKey) {
       var el = document.querySelector('[data-key="' + state.focusKey + '"]');
-      if (el && !el.disabled) { programmatic = true; el.focus({ preventScroll: true }); programmatic = false; }
+      if (el && !el.disabled) el.focus({ preventScroll: true });
     }
   }
 
