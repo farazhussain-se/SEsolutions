@@ -145,6 +145,43 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
 .who .kv .kk{width:48px}
 .foot{margin-top:14px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
+/* focus guide: a soft tint over the steps you are not on */
+:root{--wash:232,242,238;--tint-up:.75;--tint-done:.4}
+.head{display:block;margin-bottom:12px}
+.wrap{padding-bottom:10px}
+.band{margin-bottom:16px}
+.who{margin-bottom:14px}
+.foot{margin-top:10px}
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:8px}
+.sub{margin:0;max-width:none}
+.guide{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.stepper{display:flex;gap:6px;flex-wrap:wrap}
+.stp{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 13px 4px 5px;font-weight:700;font-size:12px;color:var(--teal);transition:background .2s,border-color .2s,color .2s}
+.stp:hover{border-color:var(--green)}
+.stp b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mint);color:var(--teal);font-size:11px;line-height:1}
+.stp.done b{background:var(--green);color:#fff;font-size:0}
+.stp.done b::before{content:"\2713";font-size:11px}
+.stp[aria-current="step"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.stp[aria-current="step"] b{background:#fff;color:var(--teal)}
+.tog{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px 4px 8px;font-weight:700;font-size:12px;color:var(--teal)}
+.tog:hover{border-color:var(--green)}
+.tog .sw{flex:none;width:28px;height:16px;border-radius:999px;background:#c3cecb;position:relative;transition:background .2s}
+.tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog[aria-pressed="true"] .sw{background:var(--green)}
+.tog[aria-pressed="true"] .sw::after{transform:translateX(12px)}
+.r{position:relative}
+.r::after{content:"";position:absolute;inset:-8px;border-radius:18px;background:rgba(var(--wash),.62);pointer-events:none;opacity:0;transition:opacity .28s ease;z-index:5}
+.r.t-up::after{opacity:var(--tint-up)}
+.r.t-done::after{opacity:var(--tint-done)}
+@media (hover:hover){.r.t-up:hover::after,.r.t-done:hover::after{opacity:.1}}
+.hint{display:none;margin-left:8px;text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;color:var(--muted)}
+.r.r-active .hint{display:inline}
+.r.r-active .lbl::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--mint);margin-right:10px;vertical-align:1px}
+body.guide-off .r::after{display:none}
+body.guide-off .hint{display:none!important}
+body.guide-off .r .lbl::before{display:none}
+body.guide-off .stepper{display:none}
+
 /* tablet and phone */
 @media (max-width:900px){
   .main{grid-template-columns:1fr}
@@ -162,6 +199,13 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
   .who .flow{grid-template-columns:1fr}
   .who .flow .arrow{padding-top:0}
   .who .kv .kk{width:48px}
+  /* focus guide on phones: one compact row, only the current step keeps its label */
+  .guide{width:100%;flex-wrap:nowrap;justify-content:space-between}
+  .stepper{flex-wrap:nowrap}
+  .stp{position:relative}
+  .stp:not([aria-current="step"]){padding:4px 5px}
+  .stp:not([aria-current="step"]) .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .tog{padding:4px 10px 4px 7px}
 }
 </style>
 </head>
@@ -180,22 +224,28 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
 
 <div class="wrap">
   <header class="head">
-    <div>
-      <h1>How spaces, channels and roles work together</h1>
-      <p class="sub">A sample layout built around Huntington's lines of business. Choose a role, select a space or channel, then try an action to see what that person can see and do.</p>
+    <h1>How spaces, channels and roles work together</h1>
+    <div class="sub-row">
+      <p class="sub">A sample layout built around Huntington's lines of business.</p>
+      <div class="guide" id="guide">
+        <div class="stepper" id="stepper" role="group" aria-label="Steps"></div>
+        <button type="button" class="tog" id="tog" aria-pressed="true" title="Softly tints the steps you are not on. Turn off to see everything at full strength."><span class="sw" aria-hidden="true"></span>Focus guide</button>
+      </div>
     </div>
   </header>
 
-  <section aria-labelledby="who-h">
-    <h2 id="who-h" class="lbl">1 · Choose a role</h2>
-    <div id="personas" class="personas"></div>
-  </section>
+  <div class="r" id="r1">
+    <section aria-labelledby="who-h">
+      <h2 id="who-h" class="lbl">1 · Choose a role<span class="hint">Start here. Pick who is using Essentials.</span></h2>
+      <div id="personas" class="personas"></div>
+    </section>
 
-  <div id="who" class="card who" aria-live="polite"></div>
+    <div id="who" class="card who" aria-live="polite"></div>
+  </div>
 
   <div class="main">
-    <section aria-labelledby="map-h">
-      <h2 id="map-h" class="lbl">2 · Select a space or channel</h2>
+    <section aria-labelledby="map-h" class="r" id="r2">
+      <h2 id="map-h" class="lbl">2 · Select a space or channel<span class="hint">Click one to see this role’s access.</span></h2>
       <div class="map" id="map"></div>
       <div class="legend" aria-label="Access levels">
         <span><span class="badge b3">Admin</span> manages and publishes</span>
@@ -206,8 +256,8 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
       </div>
     </section>
 
-    <aside class="panel" aria-labelledby="panel-h">
-      <h2 id="panel-h" class="lbl">3 · Try an action</h2>
+    <aside class="panel r" id="r3" aria-labelledby="panel-h">
+      <h2 id="panel-h" class="lbl">3 · Try an action<span class="hint">Allowed or not, and why.</span></h2>
       <div id="node" class="card"></div>
       <div id="actions" class="actions" role="group" aria-label="Actions to try"></div>
       <div id="result" class="result idle" role="status" aria-live="polite"></div>
@@ -396,8 +446,59 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
   ];
 
   /* ---------- state ---------- */
-  var state = { persona: 'global', space: 'ent', channel: 'top', action: null, pulse: null, focusKey: null };
+  var state = { persona: 'global', space: 'ent', channel: 'top', action: null, pulse: null, focusKey: null, step: 1 };
   var seenTimer = null;
+
+  /* ---------- focus guide ----------
+     Tints the steps you are not on. The tint moves on its own: choosing a role moves it to the
+     map, choosing a space or channel moves it to the actions. Add ?focus=off to start with it off. */
+  var STEPS = ['Choose a role', 'Select a space or channel', 'Try an action'];
+  var guideOn = !/[?&]focus=off(&|$)/.test(location.search);
+  var stepBtns = [], tog = null, programmatic = false, usingKeys = false;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function applyFocus() {
+    document.body.classList.toggle('guide-off', !guideOn);
+    for (var n = 1; n <= 3; n++) {
+      var r = document.getElementById('r' + n), b = stepBtns[n - 1];
+      r.classList.toggle('r-active', n === state.step);
+      r.classList.toggle('t-done', n < state.step);
+      r.classList.toggle('t-up', n > state.step);
+      b.classList.toggle('done', n < state.step);
+      if (n === state.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    }
+    tog.setAttribute('aria-pressed', String(guideOn));
+  }
+  function setStep(n, scroll) {
+    state.step = n;
+    applyFocus();
+    if (scroll) {
+      var r = document.getElementById('r' + n);
+      if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+  function initFocusGuide() {
+    var bar = document.getElementById('stepper');
+    STEPS.forEach(function (label, i) {
+      var b = h('button', { type: 'button', class: 'stp', onclick: function () { setStep(i + 1, true); } },
+        h('b', null, String(i + 1)), h('span', { class: 'lb' }, label));
+      stepBtns.push(b);
+      bar.appendChild(b);
+    });
+    tog = document.getElementById('tog');
+    tog.addEventListener('click', function () { guideOn = !guideOn; applyFocus(); });
+    /* keyboard and blank-area clicks wake a region; clicks on controls advance the step themselves */
+    document.addEventListener('keydown', function (e) { if (e.key === 'Tab') usingKeys = true; });
+    document.addEventListener('pointerdown', function () { usingKeys = false; }, true);
+    [1, 2, 3].forEach(function (n) {
+      var r = document.getElementById('r' + n);
+      r.addEventListener('pointerdown', function (e) {
+        if (e.target.closest && e.target.closest('button')) return;
+        setStep(n);
+      });
+      r.addEventListener('focusin', function () { if (!programmatic && usingKeys) setStep(n); });
+    });
+  }
 
   function persona() { return byId(PERSONAS, state.persona); }
   function ctx() {
@@ -417,11 +518,13 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
     state.action = null;
     state.pulse = null;
     state.focusKey = 'pe:' + id;
+    state.step = 2;
     render();
   }
   function select(spaceId, channelId, key) {
     state.space = spaceId;
     state.channel = channelId;
+    state.step = 3;
     state.pulse = null;
     if (!channelId && state.action && byId(ACTIONS, state.action).needs === 'channel') state.action = null;
     state.focusKey = key;
@@ -429,6 +532,7 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
   }
   function chooseAction(id) {
     state.action = state.action === id ? null : id;
+    state.step = 3;
     state.focusKey = 'ac:' + id;
     var a = byId(ACTIONS, id), x = ctx();
     state.pulse = null;
@@ -616,12 +720,14 @@ h1{font-size:24px;line-height:1.15;letter-spacing:-.01em;color:var(--teal);font-
     renderNode();
     renderActions();
     renderResult();
+    applyFocus();
     if (state.focusKey) {
       var el = document.querySelector('[data-key="' + state.focusKey + '"]');
-      if (el && !el.disabled) el.focus({ preventScroll: true });
+      if (el && !el.disabled) { programmatic = true; el.focus({ preventScroll: true }); programmatic = false; }
     }
   }
 
+  initFocusGuide();
   render();
 })();
 </script>
