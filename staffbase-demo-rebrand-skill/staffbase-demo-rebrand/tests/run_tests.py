@@ -308,6 +308,18 @@ c, o = run("audit_locales.py", "--names")
 check("audit_locales runs read-only and reports locales, users and channels", c == 0 and "availableLocales:" in o and "users by locale" in o and "channels (title locales" in o and not writes(mk), (c, o[-400:], writes(mk)))
 c, o = run("audit_locales.py", "--locale", "zz_ZZ")
 check("audit_locales --locale says plainly when no channel has that locale", c == 0 and "no channel has a post in zz_ZZ" in o, o[-300:])
+# 16 the overview that a no-task call shows: three sections, every script and template named, and SKILL.md wired to it
+SK = os.path.join(HERE, "..")
+ov = open(os.path.join(SK, "references", "overview.md")).read()
+skill_md = open(os.path.join(SK, "SKILL.md")).read()
+scripts_all = sorted(f for f in os.listdir(SC) if f.endswith(".py"))
+templates_all = sorted(f for f in os.listdir(os.path.join(SK, "templates")) if f.endswith(".example.json"))
+missing = [f for f in scripts_all if f not in ov] + [f for f in templates_all if f.split(".")[0] not in ov]
+check("overview.md has its three sections and names every script and template (add new ones there)",
+      all(h in ov for h in ("## 1. What it is", "## 2. What it can do", "## 3. How to use it")) and not missing, missing)
+check("SKILL.md shows the overview on a no-task call and states the real check count",
+      "Called with no task" in skill_md and "references/overview.md" in skill_md and f"({len(results) + 1} checks" in skill_md,
+      (f"({len(results) + 1} checks" in skill_md, "references/overview.md" in skill_md))
 print(f"\n{sum(results)}/{len(results)} checks passed")
 httpd.shutdown()
 sys.exit(0 if all(results) else 1)

@@ -8,10 +8,10 @@ Built and corrected over real rebuilds on two Staffbase instances (Nov to Dec 20
 
 ```bash
 cp -R staffbase-demo-rebrand ~/.claude/skills/
-cd ~/.claude/skills/staffbase-demo-rebrand/tests && python3 run_tests.py   # 85 checks against a mock Staffbase server
+cd ~/.claude/skills/staffbase-demo-rebrand/tests && python3 run_tests.py   # 87 checks against a mock Staffbase server
 ```
 
-Then in Claude Code ask for a rebrand, or run `/staffbase-demo-rebrand`. API calls need an admin API token for the instance in a file outside the repo (`SB_TOKEN_FILE`), plus `SB_HOST` and `SB_EXPECT` (the token decides the instance, not the host).
+Then in Claude Code ask for a rebrand, or run `/staffbase-demo-rebrand`. Run it with no request and it shows an overview of its parts and how to call each one on its own (`references/overview.md`). API calls need an admin API token for the instance in a file outside the repo (`SB_TOKEN_FILE`), plus `SB_HOST` and `SB_EXPECT` (the token decides the instance, not the host).
 
 ## Notes
 

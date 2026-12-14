@@ -16,7 +16,7 @@ rebrand.json:
   "ai_icon": {"media_external_id": "<externalId of square icon>", "name": "icon-square.png"},
   "fonts": {"google_import": "@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap');",
             "replace": {"'Inter'": "'Public Sans'", "Poppins": "'Source Serif 4'"}},
-  "text_replace": {"NewHealth": "POLICECO"},                  # old name -> new name in custom colour titles and the logo file name
+  "text_replace": {"NewHealth": "PoliceCo"},                  # old name -> new name in custom colour titles and the logo file name
   "old_brand_words": ["LegacyHealth", "MedTechCo"]           # reported as leftovers in titles / css
 }
 Get the current theme with: GET /api/theming/themes/<id>  (list: /api/theming/themes). Save it as theme_now.json first.
