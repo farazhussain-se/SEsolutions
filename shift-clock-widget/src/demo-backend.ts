@@ -22,7 +22,7 @@ const CONFIG: ClockConfig = {
   group: { id: "demo-group", name: "On Clock" },
   defaultUser: "demo",
   users: [{ id: "demo", name: "Demo user" }],
-  shift: { start: "07:00", end: "19:00", unit: "Medical-Surgical Unit", location: "Main Campus" },
+  shift: { start: "07:00", end: "19:00" },
   serverTime: 0,
 };
 

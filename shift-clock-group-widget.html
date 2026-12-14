@@ -212,7 +212,7 @@ body {
 // Two ways to run this one file:
 //   connected  ?api=<https://backend>&user=<staffbase user id>   clock in/out joins/leaves the group via the backend
 //   demo       no ?api (or ?demo=1, or opened from disk)         the same screens driven by a built-in simulation
-// Other options: ?brand=<hex> accent colour. Demo only: ?group= ?unit= ?location= ?start=07:00 ?end=19:00
+// Other options: ?brand=<hex> accent colour. Demo only: ?group= ?start=07:00 ?end=19:00
 const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || '').replace(/\/$/, '');
 let DEMO = qs.get('demo') === '1' || location.protocol === 'file:';
@@ -276,8 +276,7 @@ const Demo = (() => {
     const hhmm = (v, d) => /^\d{1,2}:\d{2}$/.test(v || '') ? v : d;
     const cfg = { ok: true, mode: 'demo', group: { id: 'demo-group', name: qs.get('group') || 'On Clock' },
         defaultUser: 'demo', users: [{ id: 'demo', name: 'Demo user' }],
-        shift: { start: hhmm(qs.get('start'), '07:00'), end: hhmm(qs.get('end'), '19:00'),
-                 unit: qs.get('unit') || 'Medical-Surgical Unit', location: qs.get('location') || 'Main Campus' } };
+        shift: { start: hhmm(qs.get('start'), '07:00'), end: hhmm(qs.get('end'), '19:00') } };
 
     function seed() {                                   // three plausible past shifts, anchored to today
         const [sh, sm] = cfg.shift.start.split(':').map(Number), [eh, em] = cfg.shift.end.split(':').map(Number);
@@ -393,7 +392,7 @@ function render() {
     const w = window_(), n = now(), m = metrics();
     const lastToday = st.last && sameDay(st.last.end, n) && !st.onClock ? st.last : null;
 
-    setText(el.meta, fDay.format(n) + ' · ' + cfg.shift.unit + ' · ' + cfg.shift.location);
+    setText(el.meta, fDay.format(n));
     setText(el.pillTxt, S.busy === 'clock-in' ? 'Clocking in…' : S.busy === 'clock-out' ? 'Clocking out…'
         : st.onClock ? (st.onBreak ? 'On break' : 'On shift') : 'Off the clock');
 

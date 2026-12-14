@@ -289,7 +289,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
     const m = metrics();
     const lastToday: Entry | null = st.last && sameDay(st.last.end, n) && !st.onClock ? st.last : null;
 
-    setText(el.meta, fDay.format(n) + " · " + cfg.shift.unit + " · " + cfg.shift.location);
+    setText(el.meta, fDay.format(n));
     setText(
       el.pillTxt,
       S.refreshing ? "Syncing…" : S.busy === "clock-in" ? "Clocking in…" : S.busy === "clock-out" ? "Clocking out…" : st.onClock ? (st.onBreak ? "On break" : "On shift") : "Off the clock",

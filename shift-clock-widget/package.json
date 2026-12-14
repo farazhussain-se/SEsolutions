@@ -1,6 +1,6 @@
 {
   "name": "@farazhussain/shift-clock-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Staffbase custom widget: clock in joins a group, clock out leaves it, then the page refreshes so group-gated content follows.",
   "scripts": {
     "build": "webpack --config webpack.config.js",

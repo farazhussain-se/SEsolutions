@@ -47,7 +47,7 @@ export interface ClockConfig {
   group: { id: string; name: string };
   defaultUser: string;
   users: { id: string; name: string }[];
-  shift: { start: string; end: string; unit: string; location: string };
+  shift: { start: string; end: string };
   serverTime: number;
 }
 
