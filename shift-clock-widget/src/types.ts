@@ -48,7 +48,61 @@ export interface ClockConfig {
   defaultUser: string;
   users: { id: string; name: string }[];
   shift: { start: string; end: string };
+  /** Which extra screens the backend offers. Absent on older backends: the widget then shows the clock only. */
+  features?: { roster?: boolean };
   serverTime: number;
+}
+
+/** A shift as the schedule describes it. `date` is YYYY-MM-DD, `start`/`end` are HH:MM; a night shift ends the next morning. */
+export interface Brief {
+  date: string;
+  start: string;
+  end: string;
+  hours: number;
+  kind: "day" | "night";
+}
+
+export interface RosterShift extends Brief {
+  id: string;
+  today: boolean;
+  /** Set while a swap request for this shift is waiting for an answer. */
+  swapId: string | null;
+  /** Open shifts only: whether this person may take it, and if not, why. */
+  canClaim?: boolean;
+  reason?: string | null;
+}
+
+export interface RosterSwap {
+  id: string;
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  colleague: { name: string; role: string };
+  give: Brief;
+  get: Brief;
+  createdAt: number;
+  resolveAt: number;
+  resolvedAt: number | null;
+}
+
+/** What the backend answers for the schedule, a claim, a swap request and a cancellation. */
+export interface Roster {
+  ok: boolean;
+  serverTime: number;
+  mine: RosterShift[];
+  open: RosterShift[];
+  swaps: RosterSwap[];
+  replySeconds: number;
+  result?: { kind: "claimed" | "swap-requested" | "swap-cancelled"; shift?: RosterShift; swap?: RosterSwap };
+}
+
+export interface SwapOption extends Brief {
+  id: string;
+  colleague: { name: string; role: string };
+}
+
+export interface SwapOptions {
+  ok: boolean;
+  shiftId: string;
+  options: SwapOption[];
 }
 
 export interface CallOptions {

@@ -1,6 +1,7 @@
 import type { WidgetApi } from "widget-sdk";
 import { CSS, HTML } from "./template";
 import { createDemoBackend } from "./demo-backend";
+import { ROSTER_CSS, mountRoster, rosterShell } from "./roster-ui";
 import type { CallOptions, ClockConfig, ClockOptions, Entry, RefreshScope, Status, Transport } from "./types";
 
 export interface Deps {
@@ -72,8 +73,22 @@ const ICON = {
     '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>',
 };
 
+let mounts = 0;
+
 export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps: Deps = {}): { destroy(): void } {
-  container.innerHTML = `<div class="cw-root" data-state="loading"><style>${CSS}</style><div class="cw-wrap">${HTML}</div></div>`;
+  // The clock card and its recent list are one "screen"; the footer and the screen-reader line stay outside it so they
+  // serve every screen. The schedule screens (see / claim / swap shifts) are added beside it and only revealed once the
+  // backend says it has a schedule.
+  const cut = HTML.indexOf('<footer class="cw-foot"');
+  const uid = "m" + ++mounts;
+  const shell = rosterShell(uid);
+  container.innerHTML =
+    `<div class="cw-root" data-state="loading"><style>${CSS}${ROSTER_CSS}</style><div class="cw-wrap">` +
+    shell.tabs +
+    `<div class="cw-view" data-view="clock">${HTML.slice(0, cut)}</div>` +
+    shell.views +
+    HTML.slice(cut) +
+    `</div></div>`;
   const root = container.querySelector<HTMLElement>(".cw-root") as HTMLElement;
   if (/^[0-9a-f]{6}$/i.test(opts.brand || "")) root.style.setProperty("--primary", "#" + opts.brand);
 
@@ -119,6 +134,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
   const transport: Transport = demo ? createDemoBackend() : httpTransport(opts.backendUrl);
   const S: State = { cfg: null, user: opts.userId || "", st: null, skew: 0, busy: null, err: "", syncedAt: 0, offline: false, fatal: false, refreshing: false };
   let destroyed = false;
+  let roster: { start(): void; destroy(): void } | null = null;
   const timers: number[] = [];
   const now = () => Date.now() + S.skew;
 
@@ -443,6 +459,10 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
     }
     if (destroyed) return;
     render();
+    if (S.cfg && S.st && !demo && S.cfg.features && S.cfg.features.roster) {
+      roster = mountRoster({ root, uid, user: S.user, api, fDay, fTime, now, say, friendly });
+      roster.start();
+    }
     timers.push(window.setInterval(() => { if (S.st && !destroyed) render(); }, 1000)); // live timer
     timers.push(window.setInterval(() => void refreshStatus(), 15000)); // pick up changes made in Studio
     document.addEventListener("visibilitychange", onVisible);
@@ -451,6 +471,7 @@ export function mountShiftClock(container: HTMLElement, opts: ClockOptions, deps
   return {
     destroy() {
       destroyed = true;
+      if (roster) roster.destroy();
       timers.forEach((t) => window.clearInterval(t));
       document.removeEventListener("visibilitychange", onVisible);
     },

@@ -10,7 +10,9 @@ import sys, tempfile, threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BACKEND = next(c for c in (HERE.parent.parent / "shift-clock-backend", HERE.parent.parent / "clock-widget") if c.is_dir())
+import os  # noqa: E402
+_env = os.environ.get("SHIFT_CLOCK_BACKEND")
+BACKEND = Path(_env) if _env else next(c for c in (HERE.parent.parent / "shift-clock-backend", HERE.parent.parent / "clock-widget") if c.is_dir())
 sys.path.insert(0, str(BACKEND))
 sys.path.insert(0, str(BACKEND / "tests"))
 import server  # noqa: E402
@@ -22,6 +24,7 @@ cfg = server.Config(
     mode=mode, allowed_users={"u1": "Test User"}, default_user="u1", state_file=tmp / "state.json",
     allowed_origins={"http://localhost:8800", "http://127.0.0.1:8800"},
     sim_latency=0.5, verify_interval=0.2, verify_timeout=6, min_interval=0.0,
+    swap_reply_seconds=float(os.environ.get("SWAP_REPLY_SECONDS", "6")),   # short, so a swap answers while you watch
 )
 if mode == "live":
     sb = MockStaffbase(users=("u1",), delay=0.8).start()          # Staffbase shows a change ~0.8 s late

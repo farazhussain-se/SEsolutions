@@ -59,13 +59,25 @@ Shadow DOM in the new UX.
 
 Note the live user object names the field **`groupIDs`** (capital D). The developer docs say `groupIds`.
 
+## Shift schedule tabs (v1.1.0)
+
+When the backend's `/api/config` reports `features.roster`, a tab strip appears above the clock: **Clock · My shifts ·
+Open shifts · Swaps**. You can see your upcoming shifts, claim an open one (it goes straight onto your schedule and
+can only be claimed once), and request a swap with a colleague, who answers after a short delay; accepting exchanges
+the two shifts. Claims and swaps that would overlap another shift or leave too little rest are refused with a reason.
+The screens poll while open (every 3 s while a swap is pending), and announce answers to screen readers. They are
+hidden in demo mode and against an older backend that does not report the feature, so the clock works exactly as
+before. The backend calls are `GET /api/roster`, `GET /api/roster/swap-options`, and `POST /api/roster/claim`,
+`/swap` and `/swap/cancel`. The schedule data is a placeholder; the behaviour is real. Same widget tag, bundle URL and
+attributes, so an existing install needs no change in Studio.
+
 ## Test harness
 
 `harness/` emulates the Staffbase page contract (same `defineBlock` shape and `BaseBlock` lifecycle as the SDK dev
 bootstrap) with blocks that show or hide by group membership:
 
 ```bash
-# needs the sibling ../shift-clock-backend folder
+# needs the sibling ../shift-clock-backend folder (or SHIFT_CLOCK_BACKEND=<folder>; SWAP_REPLY_SECONDS=6 speeds up swaps)
 python3 harness/run_stack.py sim     # or: live   (real backend code path against a mock Groups API)
 python3 -m http.server 8800 --bind 127.0.0.1      # then open /harness/index.html?refresh=page
 ```
