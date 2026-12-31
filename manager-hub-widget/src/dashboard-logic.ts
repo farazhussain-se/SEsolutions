@@ -1206,11 +1206,11 @@ interface OverdueTaskEntry {
 }
 
 // Real dueDate field confirmed live on Tasks API entries — this is a genuine
-// calculation (past-due assigned tasks), not a fabricated count. Currently 0
-// real tasks are overdue on this branch (all real due dates are in the
-// future), so these baseline entries are what render until that changes.
+// calculation (past-due assigned tasks), not a fabricated count. These
+// baseline entries render only in demo mode, alongside whatever is really
+// overdue on the branch.
 const BASELINE_OVERDUE_TASKS: OverdueTaskEntry[] = [
-  { name: "Devon Marks", title: "Submit Q2 facilities compliance checklist", daysOverdue: 4 },
+  { name: "Devon Marks", title: "Submit monthly facilities compliance checklist", daysOverdue: 4 },
   { name: "Zack Hall", title: "Renew CPR/AED certification", daysOverdue: 9 },
 ];
 
@@ -1804,13 +1804,22 @@ function reqTotal(r: Requisition): number {
   return r.lines.reduce((n, l) => n + l.extendedAmount, 0);
 }
 
+// Sample requisition dates are relative to today, so the demo never shows
+// dates months in the past. Numbers carry the current year for the same reason.
+const SAMPLE_YEAR = new Date().getFullYear();
+function sampleDaysAgo(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
 // Realistic Life Time facilities/club requisitions across the status range so
 // the demo shows Draft → In Progress → Successfully Completed → Closed, plus a
 // Sent Back and a Denied, and the procurement chain at different stages.
 const BASELINE_REQUISITIONS: Requisition[] = [
   {
-    requisitionNumber: "REQ-WD-2026-1044",
-    requisitionDate: "2026-08-22",
+    requisitionNumber: `REQ-WD-${SAMPLE_YEAR}-1044`,
+    requisitionDate: sampleDaysAgo(2),
     requester: "Club Operations",
     company: "Life Time, Inc.",
     requisitionType: "Non-Catalog",
@@ -1829,8 +1838,8 @@ const BASELINE_REQUISITIONS: Requisition[] = [
     ],
   },
   {
-    requisitionNumber: "REQ-WD-2026-1042",
-    requisitionDate: "2026-08-18",
+    requisitionNumber: `REQ-WD-${SAMPLE_YEAR}-1042`,
+    requisitionDate: sampleDaysAgo(6),
     requester: "Club Operations",
     company: "Life Time, Inc.",
     requisitionType: "Non-Catalog",
@@ -1850,8 +1859,8 @@ const BASELINE_REQUISITIONS: Requisition[] = [
     ],
   },
   {
-    requisitionNumber: "REQ-WD-2026-1039",
-    requisitionDate: "2026-08-12",
+    requisitionNumber: `REQ-WD-${SAMPLE_YEAR}-1039`,
+    requisitionDate: sampleDaysAgo(12),
     requester: "Sherri Fisher",
     company: "Life Time, Inc.",
     requisitionType: "Catalog",
@@ -1865,15 +1874,15 @@ const BASELINE_REQUISITIONS: Requisition[] = [
     currency: "USD",
     memo: "Monthly pool chemical restock.",
     chainStage: "Received",
-    purchaseOrderNumber: "PO-WD-2026-2087",
+    purchaseOrderNumber: `PO-WD-${SAMPLE_YEAR}-2087`,
     lines: [
       { lineType: "Goods", itemDescription: "Chlorine tablets (50 lb pail)", spendCategory: "Pool Chemicals & Supplies", quantity: 6, unitOfMeasure: "Pail", unitCost: 189.0, extendedAmount: 1134.0 },
       { lineType: "Goods", itemDescription: "pH balancer (25 lb bag)", spendCategory: "Pool Chemicals & Supplies", quantity: 4, unitOfMeasure: "Bag", unitCost: 42.5, extendedAmount: 170.0 },
     ],
   },
   {
-    requisitionNumber: "REQ-WD-2026-1035",
-    requisitionDate: "2026-08-04",
+    requisitionNumber: `REQ-WD-${SAMPLE_YEAR}-1035`,
+    requisitionDate: sampleDaysAgo(20),
     requester: "Club Operations",
     company: "Life Time, Inc.",
     requisitionType: "Catalog",
@@ -1887,15 +1896,15 @@ const BASELINE_REQUISITIONS: Requisition[] = [
     currency: "USD",
     memo: "Towels & cleaning supplies restock.",
     chainStage: "Invoiced",
-    purchaseOrderNumber: "PO-WD-2026-2061",
+    purchaseOrderNumber: `PO-WD-${SAMPLE_YEAR}-2061`,
     lines: [
       { lineType: "Goods", itemDescription: "Bath towels — bulk (case of 48)", spendCategory: "Janitorial & Cleaning Supplies", quantity: 8, unitOfMeasure: "Case", unitCost: 96.0, extendedAmount: 768.0 },
       { lineType: "Goods", itemDescription: "All-purpose cleaner concentrate (gal)", spendCategory: "Janitorial & Cleaning Supplies", quantity: 12, unitOfMeasure: "Gallon", unitCost: 14.25, extendedAmount: 171.0 },
     ],
   },
   {
-    requisitionNumber: "REQ-WD-2026-1031",
-    requisitionDate: "2026-07-30",
+    requisitionNumber: `REQ-WD-${SAMPLE_YEAR}-1031`,
+    requisitionDate: sampleDaysAgo(25),
     requester: "Bill Kelly",
     company: "Life Time, Inc.",
     requisitionType: "Non-Catalog",
@@ -2321,11 +2330,11 @@ interface MyTaskEntry {
   daysOverdue?: number;
 }
 
-// Elena's own manager tasks — baseline until a token is configured and the
+// The signed-in manager's own tasks — baseline until a token is configured and the
 // viewer's real assigned tasks resolve from the Tasks API.
 const BASELINE_MY_TASKS: MyTaskEntry[] = [
   { title: "Complete quarterly club safety walkthrough", priority: "Priority_1", status: "Open", daysOverdue: 2 },
-  { title: "Approve Q3 group fitness class schedule", priority: "Priority_2", status: "Open" },
+  { title: "Approve next month's group fitness class schedule", priority: "Priority_2", status: "Open" },
   { title: "Review onboarding readiness for Jordan Edwards", priority: "Priority_3", status: "Open" },
   { title: "Submit monthly labor-cost variance summary", priority: "Priority_2", status: "Open" },
 ];
