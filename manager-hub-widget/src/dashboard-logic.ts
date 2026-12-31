@@ -173,12 +173,26 @@ function wireTabs(container: HTMLElement): void {
   const tabs = Array.from(container.querySelectorAll<HTMLElement>(".cw-tab[data-tab]"));
   const views = Array.from(container.querySelectorAll<HTMLElement>(".view"));
 
+  // Tab semantics for assistive tech (VoiceOver on iPad reads these as "tab,
+  // 3 of 6, selected"). Each tab controls the view with the matching id.
+  tabs[0]?.parentElement?.setAttribute("role", "tablist");
+  tabs.forEach((tab) => {
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", "view-" + tab.dataset.tab);
+    tab.setAttribute("aria-selected", String(tab.classList.contains("active")));
+  });
+  views.forEach((v) => v.setAttribute("role", "tabpanel"));
+
   /** Single activation path for taps and swipes. `from` is the side the new
    * view slides in from; omitted for a tap, which keeps the plain fade. */
   function activate(tab: HTMLElement, from?: "left" | "right"): void {
     const target = tab.dataset.tab;
-    tabs.forEach((each) => each.classList.remove("active"));
+    tabs.forEach((each) => {
+      each.classList.remove("active");
+      each.setAttribute("aria-selected", "false");
+    });
     tab.classList.add("active");
+    tab.setAttribute("aria-selected", "true");
     views.forEach((v) => {
       v.classList.remove("active", "from-left", "from-right");
       if (v.id === "view-" + target) {
@@ -400,7 +414,10 @@ function wireSetupLink(container: HTMLElement): void {
   const gear = container.querySelector<HTMLElement>("#statusSetupLink");
   gear?.addEventListener("click", (e) => {
     e.preventDefault();
-    container.querySelectorAll<HTMLElement>(".cw-tab").forEach((t) => t.classList.remove("active"));
+    container.querySelectorAll<HTMLElement>(".cw-tab").forEach((t) => {
+      t.classList.remove("active");
+      if (t.hasAttribute("aria-selected")) t.setAttribute("aria-selected", "false");
+    });
     container.querySelectorAll<HTMLElement>(".view").forEach((v) => v.classList.toggle("active", v.id === "view-setup"));
   });
 }

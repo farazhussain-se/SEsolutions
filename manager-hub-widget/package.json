@@ -1,6 +1,6 @@
 {
   "name": "@farazhussain/manager-hub-widget",
-  "version": "1.15.1",
+  "version": "1.15.2",
   "description": "",
   "scripts": {
     "start": "webpack serve --open --config webpack.dev.ts",
